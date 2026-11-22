@@ -153,3 +153,14 @@ create policy "own backup" on public.backups for all to authenticated using (use
 
 -- Signed-out visitors get nothing.
 revoke all on public.profiles, public.friendships, public.activities, public.challenges, public.challenge_members, public.backups from anon;
+
+-- 1.0.19: friends' progress and challenge race charts (same as migrate-1.0.19.sql)
+alter table public.profiles add column if not exists xp integer not null default 0 check (xp >= 0);
+alter table public.profiles add column if not exists xp_week integer not null default 0 check (xp_week >= 0);
+alter table public.profiles add column if not exists week_start date;
+alter table public.profiles add column if not exists streak integer not null default 0 check (streak >= 0);
+alter table public.profiles add column if not exists workouts integer not null default 0 check (workouts >= 0);
+alter table public.profiles add column if not exists week_workouts integer not null default 0 check (week_workouts >= 0);
+alter table public.profiles add column if not exists last_workout date;
+alter table public.challenge_members add column if not exists daily jsonb not null default '{}'::jsonb;
+alter table public.profiles add column if not exists avatar text check (avatar is null or length(avatar) <= 60000);
