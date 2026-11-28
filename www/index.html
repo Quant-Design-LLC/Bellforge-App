@@ -50,6 +50,11 @@ button{cursor:pointer}
 .brand b{font-family:var(--display);font-size:23px;text-transform:uppercase;letter-spacing:.02em}
 .navbtn{display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;background:none;border-radius:8px;text-align:left;font-weight:500;color:var(--muted)}
 .navbtn svg{width:20px;height:20px;flex:none}
+.nicon{position:relative;display:inline-flex}.nbadge{position:absolute;top:-6px;right:-9px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--accent);color:#fff;font-size:10px;font-weight:700;line-height:16px;text-align:center}
+.invlist{margin-top:12px;max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:2px}
+.invrow{display:flex;align-items:center;gap:10px;padding:8px 6px;border-radius:8px;cursor:pointer}.invrow:hover{background:var(--surface-2)}.invrow.off{cursor:default;opacity:.75}
+.invrow input{width:20px;height:20px;accent-color:var(--accent);flex:none}.invrow .who{flex:1;min-width:0;display:flex;flex-direction:column}
+.invp{border-color:var(--accent)}
 .navbtn:hover{background:var(--surface-2);color:var(--ink)}
 .navbtn[aria-current="page"]{background:var(--accent-soft);color:var(--accent)}
 .rail .foot{margin-top:auto;padding:8px;font-size:12px;color:var(--muted)}
@@ -113,18 +118,23 @@ a.btn{text-decoration:none;color:var(--ink)}
 .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(240px,100%),1fr));gap:12px}
 #flash{position:fixed;inset:0;pointer-events:none;z-index:90;opacity:0}
 #flash.on{animation:flashA .7s ease-out}
-#flash.go{background:radial-gradient(circle,rgba(234,88,12,.0) 30%,rgba(234,88,12,.55))}
+#flash.go{background:radial-gradient(circle,rgba(255,106,26,0) 30%,rgba(255,106,26,.6))}
 #flash.rest{background:radial-gradient(circle,rgba(37,99,235,.0) 30%,rgba(37,99,235,.5))}
 @keyframes flashA{0%{opacity:1}100%{opacity:0}}
-.bigv{display:none;position:fixed;inset:0;width:100vw;height:100dvh;overflow:hidden;box-sizing:border-box;z-index:60;flex-direction:column;gap:2vh;padding:max(3vh,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) max(3vh,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left));background:#14100e;color:#fff;transition:background .4s}
-.bigv[data-ph="work"]{background:#7a2a0c}.bigv[data-ph="rest"]{background:#123a6b}.bigv[data-ph="done"]{background:#145a32}
+.bigv{display:none;position:fixed;inset:0;width:100vw;height:100dvh;overflow:hidden;box-sizing:border-box;z-index:60;flex-direction:column;gap:2vh;padding:max(3vh,env(safe-area-inset-top)) max(3vw,env(safe-area-inset-right)) max(3vh,env(safe-area-inset-bottom)) max(3vw,env(safe-area-inset-left));background:radial-gradient(90% 120% at 25% 40%,#2a1a12,#0c0908 70%);color:#fff;transition:background .4s}
+.bigv[data-ph="work"]{background:radial-gradient(85% 120% at 30% 45%,rgba(255,106,26,.55),rgba(120,36,6,.55) 45%,#0c0908 85%),#0c0908}
+.bigv[data-ph="rest"]{background:radial-gradient(85% 120% at 30% 45%,rgba(70,140,255,.40),rgba(16,40,80,.6) 45%,#070a10 85%),#070a10}
+.bigv[data-ph="done"]{background:radial-gradient(85% 120% at 30% 45%,rgba(69,201,122,.45),rgba(14,60,34,.6) 45%,#07100b 85%),#07100b}
+.bigv[data-ph="work"] .bv-phase{color:#ffb03a}.bigv[data-ph="rest"] .bv-phase{color:#8fbaff}.bigv[data-ph="done"] .bv-phase{color:#7de3a3}
+.bigv[data-ph="work"] .bv-bar i{background:linear-gradient(90deg,#ffb03a,#ff6a1a)}
 body.tvmode .bigv{display:flex}
 body.tvmode #main,body.tvmode nav,body.tvmode .side{display:none}
-@media (orientation:landscape) and (max-height:540px){ .bigv{display:flex} body:has(> .bigv) #main,body:has(> .bigv) nav,body:has(> .bigv) .side{display:none} .bv-top .bv-btn,.bv-ctl .bv-btn{padding:6px 14px;font-size:14px} .bigv{gap:1.5vh} }
+@media (orientation:landscape) and (max-height:540px){ body:not(.tvoff) .bigv{display:flex} body:not(.tvoff):has(> .bigv) #main,body:not(.tvoff):has(> .bigv) nav,body:not(.tvoff):has(> .bigv) .side{display:none} .bv-top .bv-btn,.bv-ctl .bv-btn{padding:6px 14px;font-size:14px} .bigv{gap:1.5vh} }
 .bv-top{display:flex;align-items:center;gap:10px;min-width:0}
 .bv-top .bv-btn{flex:0 0 auto}
 .bv-phase{font-family:var(--display);font-size:clamp(22px,5vh,48px);text-transform:uppercase;letter-spacing:.06em;font-weight:800}
-.bv-round{opacity:.8;font-size:clamp(16px,3vh,28px)}
+.bv-round{opacity:.8;font-size:clamp(16px,3vh,28px);white-space:nowrap}
+@media (max-width:520px){ .bv-top{gap:6px} .bv-top .bv-btn{padding:6px 10px;font-size:13px} .bv-phase{font-size:28px} }
 .bv-main{flex:1 1 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:3vw;align-items:center;min-height:0}
 .bv-pic{min-height:0;height:100%;display:flex;align-items:center;justify-content:center}.bv-pic .pic{aspect-ratio:auto;height:auto;max-height:100%;max-width:100%;border:0;border-radius:16px;background:#fff}.bv-pic .pic img{max-height:calc(100dvh - 34vh);width:auto;max-width:100%;object-fit:contain}
 .bv-dig{font-family:var(--display);font-weight:800;font-size:clamp(64px,24vh,260px);line-height:.9}
@@ -133,9 +143,9 @@ body.tvmode #main,body.tvmode nav,body.tvmode .side{display:none}
 .bv-bar{height:8px;border-radius:9px;background:rgba(255,255,255,.2);overflow:hidden}.bv-bar i{display:block;height:100%;background:#fff;width:0}
 .bv-ctl{display:flex;justify-content:center;gap:12px}
 .bv-btn{background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:12px;padding:10px 18px;font:inherit;font-weight:700;font-size:16px}
-.bv-btn.pri{background:#fff;color:#14100e;min-width:130px}
-.bv-help{position:absolute;inset:auto 4vw 4vh 4vw;max-width:640px;margin:auto;background:#fff;color:#14100e;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px;font-size:15px}
-.bv-help .bv-btn{background:#14100e;color:#fff;align-self:flex-start}
+.bv-btn.pri{background:linear-gradient(135deg,#ffb03a -30%,#ff6a1a 55%);color:#1a0a02;border-color:transparent;min-width:130px;box-shadow:0 8px 24px -8px rgba(255,106,26,.7)}
+.bv-help{position:absolute;inset:auto 4vw 4vh 4vw;max-width:640px;margin:auto;background:#161110;color:#f7f1ec;border:1px solid #302722;border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px;font-size:15px}
+.bv-help .bv-btn{background:linear-gradient(135deg,#ffb03a -30%,#ff6a1a 55%);color:#1a0a02;border-color:transparent;align-self:flex-start}
 @media (orientation:portrait){ .bv-main{grid-template-columns:1fr;grid-template-rows:auto auto} .bv-dig{font-size:clamp(64px,16vh,200px)} }
 .quests .quest{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
 .quests .quest:first-of-type{border-top:0}
@@ -678,7 +688,7 @@ const NEW_EX=[
  {id:'frog',bw:true,primal:true,name:'Frog Hop',lv:2,focus:'Conditioning',pat:'X',spr:3,cues:['Deep squat with fingertips on the floor','Jump forward and up','Land softly back in the squat'],miss:['Landing stiff-legged','Knees caving on landing'],easy:'Squat, then step forward instead of jumping.'},
  {id:'bst',bw:true,primal:true,name:'Beast Hold',lv:1,focus:'Core',pat:'C',unit:'sec',maxSec:40,cues:['Hands under shoulders, knees under hips','Lift your knees an inch off the floor','Keep your back flat and breathe'],miss:['Hips rising high','Holding your breath'],easy:'Keep your knees down and brace hard.'},
  {id:'crr',bw:true,primal:true,name:'Crab Reach',lv:2,focus:'Core',pat:'R',sided:true,spr:4,cues:['Sit with hands behind you and feet flat','Drive your hips up high','Reach one arm overhead and behind; your chest opens to the ceiling'],miss:['Hips staying low','Bending the supporting arm'],easy:'Lift your hips without the reach.'},
- {id:'scp',bw:true,primal:true,name:'Scorpion Reach',lv:2,focus:'Core',pat:'R',sided:true,spr:4,noFast:true,cues:['Lie face down with your arms out in a T','Bend one knee and swing that foot across toward the other hand','Chest and arms stay on the floor'],miss:['Forcing the foot to the floor','Lifting the shoulders off the floor'],easy:'Swing the foot only as far as is comfortable.'},
+ {id:'scp',bw:true,primal:true,name:'Scorpion Reach',lv:2,focus:'Core',pat:'R',sided:true,spr:4,noFast:true,cues:['Start in a down dog: hands and feet on the floor, hips high','Lift one leg high, then bend that knee and open the hip','Let the foot curl over behind you like a scorpion tail; push the floor away'],miss:['Sinking into the shoulders','Rushing the kick instead of reaching slowly'],easy:'Keep the lifted leg lower and the knee only slightly bent.'},
  {id:'grow',name:'Gorilla Row',lv:2,focus:'Upper body',bells:'two',dbl:true,pat:'U',sided:true,spr:2.5,cues:['Wide stance, deep hinge, a bell between each foot','Row one bell to your ribs while the other hand presses down','Alternate sides; hips stay square'],miss:['Twisting to lift the bell','Rounding the lower back'],easy:'Use one bell for single-arm bent-over rows.'},
  {id:'ppt',name:'Plank Pull-Through',lv:1,focus:'Core',bells:'one',pat:'C',spr:3,cues:['High plank, feet wide, bell beside one hand','Reach under and drag the bell across','Hips stay level the whole time'],miss:['Hips rocking side to side','Lifting the bell instead of dragging it'],easy:'Do it from your knees.'},
  {id:'sots',name:'Sots Press',lv:3,focus:'Upper body',bells:'one',pat:'P',sided:true,spr:4,scale:0.5,noFast:true,learn:true,cues:['Sit in a deep squat with your heels down','Press the bell straight up from the rack','Stay tall and hold the squat the whole time'],miss:['Chest collapsing forward','Heels lifting'],easy:'Tall-kneeling press, or a goblet squat hold with no press.'},
@@ -711,7 +721,7 @@ const NEW_MUSC={
  crab:[['Triceps','Glutes','Rear delts'],['Hamstrings','Abs']], inch:[['Hamstrings','Shoulders','Abs'],['Chest','Triceps']],
  liz:[['Chest','Triceps','Shoulders'],['Obliques','Hip flexors','Quads']], frog:[['Quads','Glutes','Calves'],['Hamstrings','Shoulders']],
  bst:[['Abs','Quads','Shoulders'],['Hip flexors','Obliques']], crr:[['Glutes','Shoulders','Obliques'],['Hip flexors','Chest','Triceps']],
- scp:[['Hip flexors','Obliques'],['Glutes','Lower back']], grow:[['Lats','Mid back','Rear delts'],['Biceps','Abs','Hamstrings']],
+ scp:[['Hip flexors','Obliques','Shoulders'],['Glutes','Lats']], grow:[['Lats','Mid back','Rear delts'],['Biceps','Abs','Hamstrings']],
  ppt:[['Abs','Obliques'],['Shoulders','Lats','Chest']], sots:[['Shoulders','Triceps'],['Upper back','Abs','Quads','Adductors']],
  tkp:[['Shoulders','Triceps'],['Glutes','Abs','Upper back']], abar:[['Rotator cuff','Shoulders'],['Upper back','Obliques']],
  pov:[['Lats','Chest'],['Triceps','Abs']], atw:[['Obliques','Abs','Forearms'],['Shoulders','Grip']],
@@ -847,7 +857,7 @@ function buildLibrary(){
       chosen.forEach(e=>bump(e.id));
       const items=chosen.map(e=>itemFor(e,lv,fmt,r));
       const w={id:out.length+1,col:C.k,lv,fmt,items,code:C.code+'-'+String(serial).padStart(2,'0')};
-      if(fmt==='circuit'){ w.rounds=[0,3,4,5][lv]-(r()<.3?1:0); w.restEx=[0,20,15,10][lv]; w.restRound=[0,60,60,45][lv]; }
+      if(fmt==='circuit'){ w.rounds=[0,3,4,5][lv]-(r()<.3?1:0); w.restEx=[0,30,25,20][lv]; w.restRound=[0,60,60,45][lv]; }
       if(fmt==='emom'){ w.rounds=3+Math.floor(r()*3)+(lv-1); w.minutes=w.rounds*items.length; }
       if(fmt==='amrap'){ w.minutes=pick(r,[[0],[10,12,15],[12,15,20],[15,20,25]][lv]); }
       if(fmt==='ladder'){ w.rungs=[[],[2,4,6,8],[2,4,6,8,10],[3,6,9,12,15]][lv]; w.restRound=[0,45,40,30][lv]; }
@@ -899,13 +909,13 @@ function rxText(ex,item,w){
 }
 /* Rest settings: Auto follows your fitness level (set in quick setup); anyone can override in Progress > Settings.
    The effort check after each workout nudges rest a little once reps are already up. */
-const REST_AUTO={1:20,2:15,3:10};
+const REST_AUTO={1:30,2:25,3:20};
 function prefsNow(){ try{ return S.prefs||{}; }catch(e){ return null; } } // null while the library is first built
 function adjNow(){ try{ return S.adj||0; }catch(e){ return 0; } }
 function restMoveSecs(w){ const P=prefsNow(); if(!P) return w.restEx; const v=P.restMove; const a=adjNow(); const d=a>=3?-5:a<0?5*-a:0;
-  return (v&&v!=='auto')? +v : Math.max(5,(REST_AUTO[P.level||w.lv]||w.restEx)+d); }
+  return (v&&v!=='auto')? Math.max(10,+v) : Math.max(15,(REST_AUTO[P.level||w.lv]||w.restEx)+d); }
 function restRoundSecs(w){ const P=prefsNow(); if(!P) return w.restRound; const v=P.restRound; const a=adjNow(); const d=a>=3?-10:a<0?10*-a:0;
-  return (v&&v!=='auto')? +v : Math.max(15,w.restRound+d); }
+  return (v&&v!=='auto')? +v : Math.max(30,w.restRound+d); }
 function buildSteps(w){
   const it=w.items.filter(i=>!i.fin), fin=w.items.find(i=>i.fin);
   const S=[{k:'ready',secs:10,label:'Get ready',ex:it[0].ex}];
@@ -918,7 +928,7 @@ function buildSteps(w){
   } else if(w.fmt==='amrap'){
     S.push({k:'amrap',secs:w.minutes*60,label:'AMRAP '+w.minutes+' min',ex:it[0].ex});
   } else if(w.fmt==='ladder'){
-    w.rungs.forEach((rung,ri)=>{ it.forEach(item=>{ const ex=EXM[item.ex]; work(item, item.secs?null:Math.max(1,Math.round(rung*(ex.scale||1))), ri+1); }); if(ri<w.rungs.length-1) rest(restRoundSecs(w),it[0].ex,'Rung rest'); });
+    w.rungs.forEach((rung,ri)=>{ it.forEach((item,j)=>{ const ex=EXM[item.ex]; work(item, item.secs?null:Math.max(1,Math.round(rung*(ex.scale||1))), ri+1); if(j<it.length-1) rest(restMoveSecs(w),it[j+1].ex); }); if(ri<w.rungs.length-1) rest(restRoundSecs(w),it[0].ex,'Rung rest'); });
   } else if(w.fmt==='tabata'){
     it.forEach((item,j)=>{ const ex=EXM[item.ex]; for(let r=1;r<=8;r++){ S.push({k:'work',ex:item.ex,secs:20,label:ex.name,target:'Max effort, good form',round:r}); if(r<8) rest(10,item.ex); } if(j<it.length-1) rest(w.restRound,it[j+1].ex,'Switch exercise'); });
   }
@@ -1138,6 +1148,7 @@ if(S && S.v===2){
   S.v=3;
 }
 if(!S || S.v!==3) S=seedState();
+if(String(S.prefs&&S.prefs.restMove)==='5') S.prefs.restMove='auto';
 if(S.lib!==18){ S.saved=[]; S.enrolled={}; S.shuf=null; S.lib=18; } // 1.0.18 rebuilt the workout library from scratch
 if(!S.prefs.unit) S.prefs.unit=/^en-(US|LR|MM)$/i.test(navigator.language||'')?'lb':'kg';
 if(!Array.isArray(S.prefs.bells)) S.prefs.bells=[];
@@ -1254,7 +1265,8 @@ const ICON={
 };
 const VIEWS=[['today','Today'],['workouts','Workouts'],['programs','Programs'],['friends','Friends'],['progress','Progress'],['meals','Meals']];
 function renderNav(cur){
-  const html=VIEWS.map(([k,l])=>`<button class="navbtn" data-act="nav" data-v="${k}" ${cur===k?'aria-current="page"':''}>${ICON[k]}<span>${l}</span></button>`).join('');
+  const nb=signedIn()?CL.incoming.length+pendingInv().length:0;
+  const html=VIEWS.map(([k,l])=>`<button class="navbtn" data-act="nav" data-v="${k}" ${cur===k?'aria-current="page"':''}>${k==='friends'&&nb?`<span class="nicon">${ICON[k]}<span class="nbadge num" aria-label="${nb} new">${nb}</span></span>`:ICON[k]}<span>${l}</span></button>`).join('');
   $('#railnav').innerHTML=html; $('#tabbar').innerHTML=html;
 }
 function route(){
@@ -1270,7 +1282,7 @@ function route(){
   document.body.classList.remove('setup-mode');
   renderNav(view==='settings'?'progress':view);
   const main=$('#main');
-  document.querySelectorAll('body > .bigv').forEach(x=>x.remove()); if(view!=='timer') document.body.classList.remove('tvmode');
+  document.querySelectorAll('body > .bigv').forEach(x=>x.remove()); if(view!=='timer') document.body.classList.remove('tvmode','tvoff');
   main.innerHTML = view==='today'?vToday(): view==='workouts'?(detail?vDetail(W(detail)):vWorkouts()): view==='programs'?(prog?vProgram(prog):vPrograms()): view==='timer'?vTimer(): view==='friends'?vFriends(): view==='progress'?vProgress(): view==='settings'?vSettings(): vMeals();
   { const bv=$('#bigv'); if(bv) document.body.appendChild(bv); }
   if(view==='workouts' && !detail) renderList();
@@ -1291,7 +1303,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- Accounts (Supabase) ---------- */
 const SB_URL='https://kwxwcuvsaldmebqfxwxy.supabase.co', SB_KEY='sb_publishable_SA6pj51ZNUxcN5Wb_LPTOg_-cObg6f2';
-const CL={user:null,profile:null,friends:[],incoming:[],outgoing:[],people:{},acts:[],chals:[],loading:false,loaded:false,lastLoad:0,offline:false};
+const CL={user:null,profile:null,friends:[],incoming:[],outgoing:[],people:{},acts:[],chals:[],invIn:[],invOut:[],noInv:null,loading:false,loaded:false,lastLoad:0,offline:false};
 let sb=null;
 try{ if(S.keep===false && localStorage.getItem('bellforge-auth')){ localStorage.removeItem('bellforge-auth'); localStorage.removeItem('bellforge-cloud-cache'); UI.authMode='signin'; UI.wauth=true; } }catch(e){}
 try{ if(window.supabase&&window.supabase.createClient) sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'bellforge-auth'}}); }catch(e){ sb=null; }
@@ -1331,6 +1343,7 @@ async function cloudLoad(force){
     const me=uid();
     if(CL.noStats==null){ const t=await sb.from('profiles').select('xp,avatar').limit(1); CL.noStats=!!t.error; }
     if(CL.noDaily==null){ const t=await sb.from('challenge_members').select('daily').limit(1); CL.noDaily=!!t.error; }
+    if(CL.noInv==null){ const t=await sb.from('challenge_invites').select('challenge_id').limit(1); CL.noInv=!!t.error; }
     const PC='id,username,display_name'+(CL.noStats?'':',xp,xp_week,week_start,streak,workouts,week_workouts,last_workout,avatar');
     const {data:prof,error:pe}=await sb.from('profiles').select('id,username,display_name,level,created_at'+(CL.noStats?'':',avatar')).eq('id',me).maybeSingle(); if(pe) throw pe;
     if(prof&&S.profile){ if(prof.avatar&&!S.profile.avatar){ S.profile.avatar=prof.avatar; save(); } else if(!prof.avatar&&S.profile.avatar&&!CL.noStats) sb.from('profiles').update({avatar:S.profile.avatar}).eq('id',me).then(()=>{}); }
@@ -1349,7 +1362,8 @@ async function cloudLoad(force){
       CL.incoming=fr.filter(f=>f.status==='pending'&&f.addressee===me).map(f=>f.requester);
       CL.outgoing=fr.filter(f=>f.status==='pending'&&f.requester===me).map(f=>f.addressee);
       CL.acts=aa.data||[]; CL.chals=(cc.data||[]).map(chalFromRow);
-      const miss=[...new Set(CL.chals.flatMap(c=>[c.owner,...c.members.map(m=>m.id)]).filter(id=>!CL.people[id]))];
+      if(!CL.noInv){ const ir=await sb.from('challenge_invites').select('challenge_id,inviter,invitee,status,created_at').order('created_at',{ascending:false}).limit(200); if(!ir.error){ CL.invIn=ir.data.filter(i=>i.invitee===me); CL.invOut=ir.data.filter(i=>i.inviter===me); } }
+      const miss=[...new Set([...CL.chals.flatMap(c=>[c.owner,...c.members.map(m=>m.id)]),...CL.invIn.map(i=>i.inviter)].filter(id=>!CL.people[id]))];
       if(miss.length){ const r=await sb.from('profiles').select(PC).in('id',miss); (r.data||[]).forEach(p=>CL.people[p.id]=p); }
       await restoreIfNeeded(); syncScores(); pushStats(); celebrate(checkBadges());
     }
@@ -1451,6 +1465,25 @@ async function createCloudChallenge(c){
   const {error:me}=await sb.from('challenge_members').insert({challenge_id:data.id,user_id:uid(),score:0}); if(me) throw me;
   CL.chals.unshift(chalFromRow({...data,challenge_members:[{user_id:uid(),score:0}]})); syncScores(); postActivity(`Started the ${c.name} challenge`,null,'challenge');
 }
+function pendingInv(){ if(!signedIn()) return []; return CL.invIn.filter(i=>i.status==='pending').map(i=>({...i,c:CL.chals.find(c=>c.id===i.challenge_id)})).filter(x=>x.c&&!x.c.joined&&contestDays(x.c).left>0); }
+async function sendInvites(cid,ids){ const me=uid();
+  const redo=ids.filter(id=>CL.invOut.some(v=>v.challenge_id===cid&&v.invitee===id));
+  if(redo.length) await sb.from('challenge_invites').delete().eq('challenge_id',cid).eq('inviter',me).in('invitee',redo);
+  const rows=ids.map(id=>({challenge_id:cid,invitee:id,inviter:me}));
+  const {error}=await sb.from('challenge_invites').upsert(rows,{onConflict:'challenge_id,invitee',ignoreDuplicates:true}); if(error) throw error;
+  CL.invOut=CL.invOut.filter(v=>!(v.challenge_id===cid&&ids.includes(v.invitee))).concat(rows.map(r=>({...r,status:'pending',created_at:new Date().toISOString()}))); }
+function invitePicker(cid){ const c=CL.chals.find(x=>x.id===cid); if(!c) return; document.querySelectorAll('#invmodal').forEach(x=>x.remove());
+  const inC=new Set(c.members.map(m=>m.id)); const st=id=>{ if(inC.has(id)) return 'in'; const v=CL.invOut.find(x=>x.challenge_id===cid&&x.invitee===id); return v?(v.status==='declined'?'declined':'sent'):''; };
+  const fr=CL.friends.slice().sort((a,b)=>pname(a).localeCompare(pname(b))); const open=fr.filter(id=>!['in','sent'].includes(st(id)));
+  const box=document.createElement('div'); box.className='celeb'; box.id='invmodal'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Invite friends');
+  const list=CL.noInv?`<p class="small" style="margin-top:12px">Your friends can already see <b>${esc(c.name)}</b> on their Friends tab and join it there.</p>`
+    :!fr.length?`<p class="small" style="margin-top:12px">You haven't added any friends yet. Add them by username on the Friends tab, then invite them here.</p>`
+    :`<div class="invlist">${fr.map(id=>{ const s=st(id); const dis=s==='in'||s==='sent'; return `<label class="invrow ${dis?'off':''}"><input type="checkbox" name="invf" value="${id}" ${dis?'disabled':''} ${s==='sent'||s==='in'?'checked':''}>${avatar(id,36)}<span class="who"><b>${esc(pname(id))}</b><span class="handle">${esc(phandle(id))}</span></span>${s?`<span class="chip ${s==='in'?'pill-good':s==='sent'?'pill-warn':''}">${s==='in'?'In it':s==='sent'?'Invited':'Said no'}</span>`:''}</label>`; }).join('')}</div>`;
+  box.innerHTML=`<div class="celeb-card" style="max-width:440px;text-align:left"><h2>Invite friends</h2><p class="small muted" style="margin-top:2px">to <b>${esc(c.name)}</b>. They'll see the invite in BellForge and can join with one tap.</p>${list}
+    <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">${!CL.noInv&&open.length?`<button class="btn pri" data-act="isend" data-id="${c.id}">Send invites</button>`:''}<button class="btn" data-act="ishare" data-c="${esc(c.name)}">Share a link</button><button class="btn ghost" data-act="celebclose">${!CL.noInv&&open.length?'Cancel':'Close'}</button></div>
+    <p class="small muted" style="margin-top:10px">Use <b>Share a link</b> for people who aren't on BellForge yet.</p></div>`;
+  document.body.appendChild(box); }
+function inviteRows(list){ return list.map(x=>`<div class="rowitem">${avatar(x.inviter)}<div class="who"><span><b style="display:inline">${esc(pname(x.inviter))}</b> invited you to <b style="display:inline">${esc(x.c.name)}</b></span><span class="small muted" style="display:block">${esc(metricName(x.c))} · ${contestDays(x.c).left} days left${x.c.stake?' · Stakes: '+esc(x.c.stake):''}</span></div><button class="btn pri sm" data-act="ijoin" data-id="${x.c.id}">Join</button><button class="btn ghost sm" data-act="idecline" data-id="${x.c.id}" aria-label="No thanks">✕</button></div>`).join(''); }
 async function joinCloud(id){ const c=CL.chals.find(x=>x.id===id); if(!c) return;
   const {error}=await sb.from('challenge_members').insert({challenge_id:id,user_id:uid(),score:0}); if(error) return toast(friendlyErr(error));
   c.joined=true; c.members.push({id:uid(),score:0}); syncScores(); postActivity(`Joined the ${c.name} challenge`,null,'challenge'); route(); toast(`You're in. Good luck in ${c.name}!`); setTimeout(()=>celebrate(checkBadges()),1600); cloudLoad(true); }
@@ -1464,7 +1497,7 @@ function thisWeekCount(id){ const m=monday(TODAY).getTime(); return CL.acts.filt
 function lastSeen(id){ const a=CL.acts.find(a=>a.user_id===id&&a.kind==='workout'); if(!a) return 'No workouts in the last 2 weeks'; const d=Math.floor((Date.now()-new Date(a.created_at))/864e5); return 'Last workout '+(d<1?'today':d===1?'yesterday':d+' days ago'); }
 function agoTxt(t){ const s=(Date.now()-new Date(t))/1000; if(s<90) return 'just now'; if(s<3600) return Math.round(s/60)+' min ago'; if(s<86400) return Math.round(s/3600)+' h ago'; const d=Math.round(s/86400); return d===1?'yesterday':d+' days ago'; }
 const GEAR='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
-const APPV='1.0.19';
+const APPV='1.0.20';
 const AVATARS=['gorilla','bear','wolf','lion','panther','octopus','phoenix','anvil'];
 function avatarSrc(v){ if(!v||typeof v!=='string') return ''; if(v.startsWith('a:')&&AVATARS.includes(v.slice(2))) return 'avatars/'+v.slice(2)+'.jpg'; if(/^data:image\/(jpeg|png|webp);base64,/.test(v)) return v; return ''; }
 function avatar(id,size){ const me=id==='me'||pname(id)==='You'; const n=me?(CL.profile&&(CL.profile.display_name||CL.profile.username))||(S.profile&&S.profile.name)||'Me':pname(id);
@@ -1534,12 +1567,15 @@ function prPanel(){ const r=prStats(S.history); const rows=Object.values(r).filt
   return `<div class="panel" style="margin-bottom:16px"><h3>Personal records</h3><div class="prs">${rows.map(x=>`<div><span class="small muted">${esc(x.label)}</span><b class="num">${x.v.toLocaleString()}${x.u?` <small>${x.u}</small>`:''}</b></div>`).join('')}</div></div>`; }
 /* ---------- Celebrations: confetti, a fanfare and a card for level-ups, badges, quests and records ---------- */
 function celebrateCard(ev){ if(!ev.length) return; const box=document.createElement('div'); box.className='celeb'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Celebration');
-  const lv=ev.find(e=>e.kind==='level'), xp=ev.reduce((a,e)=>a+(e.xp||0),0);
+  const lv=ev.find(e=>e.kind==='level'), dn=ev.find(e=>e.kind==='done'), xp=ev.reduce((a,e)=>a+(e.xp||0),0), rows=ev.filter(e=>e.kind!=='level'&&e.kind!=='done');
+  const dline=dn?`${esc(dn.title)} · ${dn.min} min${dn.gain?` · <b style="color:var(--accent)">+${dn.gain} XP</b>`:''}`:'';
   box.innerHTML=`<canvas class="confetti"></canvas><div class="celeb-card">
-    ${lv?`<div class="celeb-emblem num">${lv.L}</div><h2>Level ${lv.L}!</h2><p class="muted">${rankFor(lv.L)!==rankFor(lv.L-1)?`New rank: <b>${esc(rankFor(lv.L))}</b>`:`${esc(rankFor(lv.L))} · ${levelFor(totalXP()).toNext.toLocaleString()} XP to level ${lv.L+1}`}</p>`:`<h2>${ev[0].kind==='pr'?'New personal record!':ev[0].kind==='badge'?'Badge earned!':ev[0].kind==='chest'?'Chest unlocked!':'Quest complete!'}</h2>`}
-    <div class="celeb-list">${ev.filter(e=>e.kind!=='level').map(e=>`<div class="celeb-row">${e.kind==='badge'?badgeIcon(e.b,true,40):e.kind==='chest'?CHEST_SVG(true):e.kind==='pr'?FLAME(30):'<span class="qchk on">✓</span>'}<div><b>${esc(e.title)}</b><div class="small muted">${e.kind==='pr'?esc(e.val):e.kind==='badge'?esc(e.b.how):'+'+e.xp+' XP'}</div></div></div>`).join('')}</div>
+    ${lv?`<div class="celeb-emblem num">${lv.L}</div><h2>Level ${lv.L}!</h2><p class="muted">${rankFor(lv.L)!==rankFor(lv.L-1)?`New rank: <b>${esc(rankFor(lv.L))}</b>`:`${esc(rankFor(lv.L))} · ${levelFor(totalXP()).toNext.toLocaleString()} XP to level ${lv.L+1}`}</p>${dn?`<p class="small" style="margin-top:4px">Workout complete: ${dline}</p>`:''}`
+      :dn?`<div class="celeb-emblem"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>${dn.mob?'Session complete!':'Workout complete!'}</h2><p class="muted" style="margin-top:2px">${dline}</p><p class="small" style="margin-top:6px">${(()=>{ const s=streak(); return s>1?`${s}-day streak. Keep it going.`:'Nice work. Come back tomorrow to start a streak.'; })()}</p>`
+      :`<h2>${ev[0].kind==='pr'?'New personal record!':ev[0].kind==='badge'?'Badge earned!':ev[0].kind==='chest'?'Chest unlocked!':'Quest complete!'}</h2>`}
+    <div class="celeb-list">${rows.map(e=>`<div class="celeb-row">${e.kind==='badge'?badgeIcon(e.b,true,40):e.kind==='chest'?CHEST_SVG(true):e.kind==='pr'?FLAME(30):'<span class="qchk on">✓</span>'}<div><b>${esc(e.title)}</b><div class="small muted">${e.kind==='pr'?esc(e.val):e.kind==='badge'?esc(e.b.how):'+'+e.xp+' XP'}</div></div></div>`).join('')}</div>
     ${xp?`<p class="num" style="font-weight:700;color:var(--accent);margin-top:6px">+${xp} bonus XP</p>`:''}
-    <button class="btn pri" data-act="celebclose" style="margin-top:12px;min-width:140px">Nice!</button></div>`;
+    <button class="btn pri" data-act="celebclose" style="margin-top:12px;min-width:140px">${dn&&!lv&&!rows.length?"Let's go!":'Nice!'}</button></div>`;
   document.body.appendChild(box); chord([523,659,784,1046],.18,110); buzz(400); confetti(box.querySelector('canvas'));
   if(signedIn()) ev.filter(e=>e.kind==='quest'||e.kind==='chest').slice(0,1).forEach(e=>postActivity(e.kind==='chest'?'Opened this week\'s quest chest':`Completed a quest: ${e.title}`,null,'challenge')); }
 function confetti(cv){ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; const W0=cv.width=innerWidth, H0=cv.height=innerHeight, g=cv.getContext('2d');
@@ -1755,6 +1791,7 @@ function vToday(){
   const weekCount=sessionsBetween(iso(wk[0]),iso(wk[6])).length; const left=S.prefs.goal-weekCount;
   return `
   <div class="head" style="flex-wrap:nowrap;align-items:flex-start"><div class="row" style="gap:12px;flex-wrap:nowrap;min-width:0"><button class="avbtn" data-act="nav" data-v="progress" aria-label="Your dashboard">${avatar(uid()||'me',52)}</button><div><h1>${greet()}, ${esc(S.profile.name)}</h1><p class="sub">${TODAY.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}<button class="lvchip" data-act="nav" data-v="progress">Level ${levelFor(totalXP()).L} · ${rankFor(levelFor(totalXP()).L)}</button></p></div></div><button class="gear" data-act="nav" data-v="settings" aria-label="Settings">${GEAR}</button></div>
+  ${(()=>{ const iv=pendingInv(); return iv.length?`<div class="panel invp" style="margin-bottom:16px"><span class="lbl">Challenge invite${iv.length>1?'s':''}</span>${inviteRows(iv.slice(0,3))}</div>`:''; })()}
   <div class="grid g2">
     <div class="stack16">
       <div class="panel">
@@ -1850,7 +1887,7 @@ function vDetail(w0){
   const structure = (w.classic||w.mob)? w.score : w.fmt==='circuit'?`${w.rounds} rounds · ${restMoveSecs(w)}s between moves · ${restRoundSecs(w)}s between rounds`
     : w.fmt==='emom'?`${w.minutes} minutes, rotating through ${w.items.length} moves`
     : w.fmt==='amrap'?`${w.minutes} minutes, as many rounds as possible`
-    : w.fmt==='ladder'?`Rungs of ${w.rungs.join(', ')} · ${restRoundSecs(w)}s between rungs`
+    : w.fmt==='ladder'?`Rungs of ${w.rungs.join(', ')} · ${restMoveSecs(w)}s between moves · ${restRoundSecs(w)}s between rungs`
     : w.fmt==='tabata'?`${w.items.length} × 4-minute Tabata blocks · 60s between blocks`
     : `${w.rounds} rounds without setting the bell down · ${restRoundSecs(w)}s between rounds`;
   const seen=new Set(S.history.flatMap(h=>h.moves||[])); const fresh=[...new Set(w.items.map(i=>i.ex))].filter(id=>EXM[id].learn&&!seen.has(id));
@@ -1959,14 +1996,15 @@ function finish(){
   const xpBefore=totalXP(), lvBefore=levelFor(xpBefore).L;
   S.history.push({d:iso(TODAY),id:T.wid||0,min,name:T.title,lv:hw?hw.lv:0,fmt:hw?hw.fmt:'custom',bw:!!(hw&&hw.bw),moves:hw?[...new Set(hw.items.map(i=>i.ex))]:[T.steps[0]&&T.steps[0].ex].filter(Boolean),col:hw&&hw.col||null,star:hw&&hw.star||null,secs:Math.round(T.elapsed),rounds:T.rounds||0});
   if(T.prog && S.enrolled[T.prog.pid] && !S.enrolled[T.prog.pid].done.includes(T.prog.k)) S.enrolled[T.prog.pid].done.push(T.prog.k);
+  else if(!T.prog && T.wid) Object.keys(S.enrolled||{}).forEach(pid=>{ const p=PM[pid], k=p?nextSlot(p):-1; if(k>=0&&p.sched[k]===T.wid){ S.enrolled[pid].done.push(k); T.prog={pid,k}; } });
   S.feed.unshift({t:Date.now(),txt:`You finished ${T.title} (${min} min)`});
   const prs=newPRs(), quests=checkQuests(); const lvAfter=levelFor(totalXP()).L, newBadges=checkBadges();
   T.reward={xp:totalXP()-xpBefore, L:lvAfter, up:lvAfter>lvBefore, badges:newBadges, quests, prs};
-  const ev=[...(lvAfter>lvBefore?[{kind:'level',L:lvAfter}]:[]),...quests,...newBadges.map(b=>({kind:'badge',title:b.name,b})),...prs]; if(ev.length) setTimeout(()=>celebrateCard(ev),1300);
+  const ev=[{kind:'done',title:T.title,min,gain:T.reward.xp,mob:!!(hw&&hw.mob)},...(lvAfter>lvBefore?[{kind:'level',L:lvAfter}]:[]),...quests,...newBadges.map(b=>({kind:'badge',title:b.name,b})),...prs]; setTimeout(()=>celebrateCard(ev),900);
   const done=S.history.filter(h=>!h.sample).length;
   const askReview = done>=3 && !S.reviewAsked;
   if(askReview) S.reviewAsked=true;
-  save(); route(); toast(T.reward.up?`Level up! You're level ${lvAfter}: ${rankFor(lvAfter)}`:newBadges.length?`New badge: ${newBadges[0].name}`:`+${T.reward.xp} XP. Session logged.`);
+  save(); route();
   if(signedIn()){ postActivity(`Finished ${T.title}`,min,'workout'); syncScores(); pushStats();
     if(T.reward.up) postActivity(`Reached level ${lvAfter} (${rankFor(lvAfter)})`,null,'challenge');
     newBadges.forEach(b=>postActivity(`Earned the ${b.name} badge`,null,'challenge')); }
@@ -1994,7 +2032,7 @@ function vTimer(){
     </div>`;
   }
   const hasRest=T.steps.some(x=>x.k==='rest'), canSet=T.wobj&&!T.wobj.mob&&T.wobj.fmt!=='classic'&&T.wobj.fmt!=='tabata'&&hasRest;
-  return `<div class="head thead"><div><h1>${esc(T.title)}</h1><p class="sub">${T.wid?W(T.wid).code+' · ':''}about ${Math.round((T.steps.reduce((a,s)=>a+s.secs,0))/60)} min${canSet?` · rest ${restMoveSecs(T.wobj)}s <button class="backlink" data-act="nav" data-v="progress" style="text-decoration:underline">change</button>`:''}</p></div>
+  return `<div class="head thead"><div><h1>${esc(T.title)}</h1><p class="sub">${T.wid?W(T.wid).code+' · ':''}about ${Math.round((T.steps.reduce((a,s)=>a+s.secs,0))/60)} min${canSet?` · rest ${restMoveSecs(T.wobj)}s between moves <button class="backlink" data-act="nav" data-v="settings" style="text-decoration:underline">change</button>`:''}</p></div>
     <div class="row" style="gap:6px"><button class="btn sm" data-act="ttv">TV mode</button><button class="btn sm" data-act="tclear">Close</button></div></div>
   <div class="bigv" id="bigv" data-ph="ready">
     <div class="bv-top"><span class="bv-phase" id="bvphase">Get ready</span><span class="bv-round num" id="bvround"></span><span style="flex:1"></span><button class="bv-btn" data-act="tvhelp">Show on a TV</button><button class="bv-btn" data-act="ttv">Exit</button></div>
@@ -2033,7 +2071,7 @@ function renderTimerStage(){
   const st=T.steps[T.i]; const w=T.wobj||(T.wid?W(T.wid):null);
   if(T.done){ const rw=T.reward||{xp:0,badges:[]}; box.innerHTML=`<h2>Session complete</h2>
     <div class="reward"><div><div class="big num" style="font-size:30px;color:var(--accent)">+${rw.xp} XP</div><p class="small" style="margin-top:2px">${rw.up?`<b>Level up!</b> You're now level ${rw.L}: ${rankFor(rw.L)}.`:`Level ${levelFor(totalXP()).L} · ${levelFor(totalXP()).toNext} XP to go`}</p></div>
-      ${(rw.quests||[]).length||(rw.prs||[]).length?`<div class="small" style="flex-basis:100%">${(rw.quests||[]).map(q=>`<div>✓ ${esc(q.title)} <b>+${q.xp} XP</b></div>`).join('')}${(rw.prs||[]).map(q=>`<div>${FLAME(14)} New record: ${esc(q.title)} (${esc(q.val)})</div>`).join('')}</div>`:''}${rw.badges.length?`<div class="row" style="margin-left:auto;gap:6px">${rw.badges.slice(0,3).map(b=>`<div style="text-align:center">${badgeIcon(b,true,44)}<div class="small" style="font-weight:600">${esc(b.name)}</div></div>`).join('')}</div>`:''}</div><p class="muted" style="margin-top:6px">${Math.max(1,Math.round(T.elapsed/60))} minute${Math.max(1,Math.round(T.elapsed/60))===1?'':'s'} logged. Streak: ${streak()} day${streak()===1?'':'s'}.</p>${effortBox()}${T.wobj&&!T.wobj.mob?`<div class="note" style="margin-top:12px"><span><b>Cool down?</b> A ${mobByName('Post-Workout Cool-Down').dur}-minute stretch helps you recover. <button class="btn sm" data-act="start" data-id="${mobByName('Post-Workout Cool-Down').id}" style="margin-left:6px">Start cool-down</button></span></div>`:''}<div class="row" style="margin-top:12px"><button class="btn pri" data-act="shareworkout">Share your workout</button><button class="btn" data-act="nav" data-v="progress">See your progress</button><button class="btn ghost" data-act="treset">Do it again</button></div>`; renderSteps(); return; }
+      ${(rw.quests||[]).length||(rw.prs||[]).length?`<div class="small" style="flex-basis:100%">${(rw.quests||[]).map(q=>`<div>✓ ${esc(q.title)} <b>+${q.xp} XP</b></div>`).join('')}${(rw.prs||[]).map(q=>`<div>${FLAME(14)} New record: ${esc(q.title)} (${esc(q.val)})</div>`).join('')}</div>`:''}${rw.badges.length?`<div class="row" style="margin-left:auto;gap:6px">${rw.badges.slice(0,3).map(b=>`<div style="text-align:center">${badgeIcon(b,true,44)}<div class="small" style="font-weight:600">${esc(b.name)}</div></div>`).join('')}</div>`:''}</div><p class="muted" style="margin-top:6px">${Math.max(1,Math.round(T.elapsed/60))} minute${Math.max(1,Math.round(T.elapsed/60))===1?'':'s'} logged. Streak: ${streak()} day${streak()===1?'':'s'}.</p>${effortBox()}${T.wobj&&!T.wobj.mob?`<div class="note" style="margin-top:12px"><span><b>Cool down?</b> A ${mobByName('Post-Workout Cool-Down').dur}-minute stretch helps you recover. <button class="btn sm" data-act="start" data-id="${mobByName('Post-Workout Cool-Down').id}" style="margin-left:6px">Start cool-down</button></span></div>`:''}${(()=>{ const pid=T.prog&&T.prog.pid, p=pid&&PM[pid], k=p?nextSlot(p):-1; if(!p) return ''; if(k<0) return `<div class="note" style="margin-top:12px"><span><b>${esc(p.name)} complete!</b> Every session done.</span></div>`; const nw=W(p.sched[k]); return `<div class="note" style="margin-top:12px"><span><b>Next in ${esc(p.name)}:</b> ${esc(nw.name)} · ${nw.dur} min <button class="btn sm pri" data-act="pnext" data-p="${p.id}" style="margin-left:6px">Start next session</button></span></div>`; })()}<div class="row" style="margin-top:12px"><button class="btn pri" data-act="shareworkout">Share your workout</button><button class="btn" data-act="nav" data-v="progress">See your progress</button><button class="btn ghost" data-act="treset">Do it again</button></div>`; renderSteps(); return; }
   let exId=st.ex, head='', sub='';
   if(st.k==='amrap' && w){ exId=w.items[T.amrapIdx].ex; head=st.label; sub=`Rounds logged: <b class="num" id="trounds">${T.rounds}</b>`; }
   else if(st.k==='rest'){ head=st.label; sub='Up next: '+esc(EXM[st.ex].name); }
@@ -2062,13 +2100,14 @@ function updateTimerUI(){
   $('#tring').setAttribute('stroke-dashoffset',(552.9*(1-Math.max(0,T.left)/st.secs)).toFixed(1));
   $('#tring').setAttribute('stroke',st.k==='rest'?'var(--good)':'var(--accent)');
   $('#telapsed').textContent='Elapsed '+mmss(T.elapsed);
-  $('#ttoggle').textContent=T.done?'Done':T.running?'Pause':(T.elapsed>0?'Resume':'Start');
+  $('#ttoggle').textContent=T.done?'Close':T.running?'Pause':(T.elapsed>0?'Resume':'Start');
+  document.querySelectorAll('[data-act="tback"],[data-act="tskip"],[data-act="tfinish"]').forEach(x=>x.hidden=T.done);
   const tp=$('#tplus'); if(tp) tp.hidden=!(st&&st.k==='rest'&&!T.done);
   const total=T.steps.reduce((a,s)=>a+s.secs,0), passed=T.steps.slice(0,T.i).reduce((a,s)=>a+s.secs,0)+(st.secs-Math.max(0,T.left));
   $('#tprog').style.width=(T.done?100:passed/total*100).toFixed(1)+'%';
   const bv=$('#bigv'); if(bv){ const w=T.wobj, mob=w&&w.mob, ph=T.done?'done':st.k==='rest'?'rest':st.k==='ready'?'ready':'work';
     bv.dataset.ph=ph; $('#bvdig').textContent=T.done?'Done':mmss(T.left); $('#bvphase').textContent=T.done?'Workout complete':st.k==='rest'?(mob?'Next':'Rest'):st.k==='ready'?'Get ready':st.k==='amrap'?'AMRAP':(mob?'Stretch':'Work');
-    $('#bvround').textContent=st.round&&!T.done?`Round ${st.round}`:''; $('#bvtoggle').textContent=T.done?'Done':T.running?'Pause':(T.elapsed>0?'Resume':'Start');
+    $('#bvround').textContent=st.round&&!T.done?`Round ${st.round}`:''; $('#bvtoggle').textContent=T.done?'Close':T.running?'Pause':(T.elapsed>0?'Resume':'Start');
     $('#bvprog').style.width=(T.done?100:passed/total*100).toFixed(1)+'%';
     const exId=st.k==='amrap'&&w?w.items[T.amrapIdx].ex:st.ex; if(bv.dataset.ex!==exId+T.i+':'+T.rounds){ bv.dataset.ex=exId+T.i+':'+T.rounds; $('#bvpic').innerHTML=pic(exId);
       $('#bvname').textContent=st.k==='work'||st.k==='emom'?st.label:EXM[exId].name; $('#bvsub').textContent=st.k==='rest'?'Up next':st.k==='ready'?'First up':st.k==='amrap'&&w?rxText(EXM[exId],w.items[T.amrapIdx],w)+` · rounds: ${T.rounds}`:(st.target||'');
@@ -2165,9 +2204,9 @@ function challengeCard(c){
   return `<div class="panel">
     <div class="row between"><h3>${esc(c.name)}</h3><span class="small muted">${ended?'Finished':cd.left+' days left'}</span></div>
     <p class="small muted" style="margin:2px 0 6px">${esc(metricName(c))}${c.stake?` · ${esc(c.stake)}`:''}</p>
-    ${c.cloud?raceChart(c)+board:(c.target?`<div class="row between small"><b class="num">${sc} / ${c.target}${unit(c)?' '+unit(c):''}</b><span class="muted">${sc>=c.target?'Goal hit':Math.round(sc/c.target*100)+'%'}</span></div><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,sc/c.target*100)}%"></i></div>`
+    ${c.cloud?raceChart(c)+board+(()=>{ const inv=CL.invOut.filter(v=>v.challenge_id===c.id&&v.status==='pending'&&!c.members.some(m=>m.id===v.invitee)); return inv.length?`<p class="small muted" style="margin-top:8px">Invited: ${inv.map(v=>esc(pname(v.invitee))).join(', ')}</p>`:''; })():(c.target?`<div class="row between small"><b class="num">${sc} / ${c.target}${unit(c)?' '+unit(c):''}</b><span class="muted">${sc>=c.target?'Goal hit':Math.round(sc/c.target*100)+'%'}</span></div><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,sc/c.target*100)}%"></i></div>`
       :`<div class="row between small"><span>Your score</span><b class="num">${sc}${unit(c)?' '+unit(c):''}</b></div><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,cd.el/cd.len*100)}%"></i></div>`)}
-    <div class="row between" style="margin-top:12px">${c.cloud&&!ended?`<button class="btn sm" data-act="invite" data-c="${esc(c.name)}">Invite</button>`:'<span></span>'}${c.cloud?`<button class="backlink" data-act="cleave" data-id="${c.id}">${c.owner===uid()&&c.members.every(m=>m.id===uid())?'Delete':'Leave'}</button>`:`<button class="backlink" data-act="cquit" data-id="${c.id}">Remove</button>`}</div>
+    <div class="row between" style="margin-top:12px">${c.cloud&&!ended?`<button class="btn sm" data-act="cinvite" data-id="${c.id}">Invite friends</button>`:'<span></span>'}${c.cloud?`<button class="backlink" data-act="cleave" data-id="${c.id}">${c.owner===uid()&&c.members.every(m=>m.id===uid())?'Delete':'Leave'}</button>`:`<button class="backlink" data-act="cquit" data-id="${c.id}">Remove</button>`}</div>
   </div>`;
 }
 function newChallengePanel(){
@@ -2188,7 +2227,7 @@ function newChallengePanel(){
         <label class="f" style="flex:1 1 100px">Goal (optional)<input type="number" id="ct" min="1" max="100000" placeholder="None"></label>
       </div>`}
       <label class="f">Stakes (optional)<input type="text" id="cs" maxlength="60" placeholder="e.g. Loser buys coffee" value="${esc(D.stake||'')}"></label>
-      <p class="small muted">${signedIn()?'Your friends will see it and can join.':'Create an account so friends can join you.'}</p>
+      <p class="small muted">${signedIn()?'Next you can pick friends to invite. They get the invite inside BellForge.':'Create an account so friends can join you.'}</p>
       <button class="btn pri" type="submit">Start challenge</button>
     </form>`;
   return `<div class="panel">
@@ -2202,7 +2241,8 @@ function vFriends(){
   const on=signedIn(); const me=uid();
   if(UI.newChal || UI.contestDraft) return `<div class="head"><div><h1>${UI.contestDraft?'Start a challenge':'Challenges'}</h1></div></div>${newChallengePanel()}`;
   const mine=[...(on?CL.chals.filter(c=>c.joined):[]),...S.contests];
-  const open=on?CL.chals.filter(c=>!c.joined&&contestDays(c).left>0&&c.owner!==me):[];
+  const invs=pendingInv(), invIds=new Set(invs.map(x=>x.c.id));
+  const open=on?CL.chals.filter(c=>!c.joined&&contestDays(c).left>0&&c.owner!==me&&!invIds.has(c.id)):[];
   const sub = on ? `You're <b class="handle" style="font-size:15px;color:var(--ink)">@${esc(CL.profile.username)}</b> <button class="backlink" data-act="copy" data-text="@${esc(CL.profile.username)}">Copy</button>` : 'Train together and keep each other going.';
   let account='';
   if(sb && !CL.user){
@@ -2219,6 +2259,7 @@ function vFriends(){
   <div class="head"><div><h1>Friends</h1><p class="sub">${sub}</p></div><button class="btn pri" data-act="invite">Invite friends</button></div>
   ${on&&CL.offline?`<p class="small muted" style="margin:-6px 0 12px">Offline. Showing your last update.</p>`:''}
   ${account}${reqs}
+  ${invs.length?`<div class="panel invp" style="margin-bottom:16px"><span class="lbl">Challenge invites</span>${inviteRows(invs)}</div>`:''}
   ${leaguePanel()}
   ${open.length?`<div class="sec"><h2>Join a friend's challenge</h2></div><div class="grid g2">${open.map(c=>`<div class="panel"><div class="row between"><h3>${esc(c.name)}</h3><span class="small muted">${contestDays(c).left} days left</span></div><p class="small muted" style="margin:4px 0 10px">Started by ${esc(pname(c.owner))} · ${esc(metricName(c))}${c.stake?` · Stakes: ${esc(c.stake)}`:''}</p><button class="btn pri sm" data-act="cjoin" data-id="${c.id}">Join</button></div>`).join('')}</div>`:''}
   <div class="sec"><h2>Your challenges</h2><button class="btn sm" data-act="newchal" data-on="1">+ New challenge</button></div>
@@ -2286,7 +2327,7 @@ function vSettings(){ const P=S.profile;
       <label class="f" style="flex:1 1 180px">Name<input type="text" id="pf-name" maxlength="30" value="${esc(P.name)}"></label>
       <label class="f">Level<select id="pf-level">${[1,2,3].map(l=>`<option value="${l}" ${S.prefs.level===l?'selected':''}>${LV[l].name}</option>`).join('')}</select></label>
       <label class="f">Weekly goal<select id="pf-goal">${[2,3,4,5,6].map(n=>`<option ${S.prefs.goal===n?'selected':''}>${n}</option>`).join('')}</select></label>
-      <label class="f">Rest between moves<select id="pf-rm"><option value="auto" ${(S.prefs.restMove||'auto')==='auto'?'selected':''}>Auto (${REST_AUTO[S.prefs.level||1]}s for ${LV[S.prefs.level||1].name.toLowerCase()})</option>${[5,10,15,20,30,45].map(n=>`<option value="${n}" ${String(S.prefs.restMove)===String(n)?'selected':''}>${n} seconds</option>`).join('')}</select></label>
+      <label class="f">Rest between moves<select id="pf-rm"><option value="auto" ${(S.prefs.restMove||'auto')==='auto'?'selected':''}>Auto (${REST_AUTO[S.prefs.level||1]}s for ${LV[S.prefs.level||1].name.toLowerCase()})</option>${[10,15,20,30,45,60,90].map(n=>`<option value="${n}" ${String(S.prefs.restMove)===String(n)?'selected':''}>${n} seconds</option>`).join('')}</select></label>
       <label class="f">App colors<select id="pf-theme"><option value="forge" ${S.prefs.theme!=='light'?'selected':''}>Forge (dark)</option><option value="light" ${S.prefs.theme==='light'?'selected':''}>Light</option></select></label>
       <label class="f">Timer sound<select id="pf-snd">${[['loud','Loud (recommended)'],['normal','Normal'],['off','Off']].map(([v,l])=>`<option value="${v}" ${(S.prefs.sound||'loud')===v?'selected':''}>${l}</option>`).join('')}</select></label>
       <label class="f">Voice cues<select id="pf-voice"><option value="1" ${S.prefs.voice!==false?'selected':''}>On: says Go, Rest and the next move</option><option value="0" ${S.prefs.voice===false?'selected':''}>Off</option></select></label>
@@ -2600,17 +2641,29 @@ const ACT={
     const fb=document.querySelector('[data-act="fsaved"]'); if(fb) fb.textContent=`Saved offline (${S.saved.length})`; },
   start:b=>{ startW(W(+b.dataset.id)); if(location.hash==='#timer') route(); else location.hash='timer'; },
   challenge:b=>{ const w=W(+b.dataset.id); UI.contestDraft={name:(w.name+' Showdown').slice(0,40),metric:'workout',days:7,wid:w.id,stake:''}; location.hash='friends'; },
-  ttoggle:()=>{ if(T.done) return; if(T.running){ stopTimer(); keepAwake(false); } else startTimer(); updateTimerUI(); },
+  ttoggle:()=>{ if(T.done){ ACT.tclear(); if(location.hash!=='#today') location.hash='today'; else route(); return; } if(T.running){ stopTimer(); keepAwake(false); } else startTimer(); updateTimerUI(); },
   tplus:()=>{ const st=T.steps[T.i]; if(!st||st.k!=='rest') return; st.secs+=15; T.left+=15; updateTimerUI(); renderSteps(); },
   tskip:()=>{ if(T.done) return; if(T.i<T.steps.length-1){ goStep(T.i+1,T.running); updateTimerUI(); } else finish(); },
   tback:()=>{ if(T.done) return; goStep(Math.max(0,T.i-1)); updateTimerUI(); },
   treset:()=>{ const pg=T.prog, wo=T.wobj; loadTimer(T.steps,T.wid,T.title); T.prog=pg; T.wobj=wo; route(); },
   tfinish:()=>{ if(!T.done && T.elapsed>5) finish(); else toast('Start the session first.'); },
-  tclear:()=>{ stopTimer(); keepAwake(false); T.steps=[]; document.body.classList.remove('tvmode'); route(); },
-  ttv:()=>{ document.body.classList.toggle('tvmode'); updateTimerUI(); },
+  tclear:()=>{ stopTimer(); keepAwake(false); T.steps=[]; document.body.classList.remove('tvmode','tvoff'); document.querySelectorAll('.celeb').forEach(x=>x.remove()); route(); },
+  ttv:()=>{ const land=matchMedia('(orientation:landscape) and (max-height:540px)').matches, B=document.body.classList, showing=B.contains('tvmode')||(land&&!B.contains('tvoff'));
+    if(showing){ B.remove('tvmode'); if(land) B.add('tvoff'); } else { B.remove('tvoff'); B.add('tvmode'); } updateTimerUI(); },
   tvhelp:()=>{ UI.tvhelp=!UI.tvhelp; const h=$('#tvhelp'); if(h) h.hidden=!UI.tvhelp; },
   avpick:()=>avatarPicker(),
   avset:b=>setAvatar(b.dataset.v),
+  cinvite:b=>{ if(!signedIn()) return toast('Sign in to invite friends'); invitePicker(b.dataset.id); },
+  isend:async b=>{ const cid=b.dataset.id; const ids=[...document.querySelectorAll('#invmodal input[name=invf]:checked:not(:disabled)')].map(x=>x.value);
+    if(!ids.length) return toast('Tick at least one friend'); b.disabled=true; b.textContent='Sending…';
+    try{ await sendInvites(cid,ids); document.querySelectorAll('#invmodal').forEach(x=>x.remove()); const c=CL.chals.find(x=>x.id===cid); route(); toast(ids.length===1?`Invite sent to ${pname(ids[0])}`:`Invites sent to ${ids.length} friends`);
+      if(c) postActivity(`Invited ${ids.length===1?pname(ids[0]):ids.length+' friends'} to the ${c.name} challenge`,null,'challenge'); }
+    catch(e){ b.disabled=false; b.textContent='Send invites'; toast(friendlyErr(e)); } },
+  ishare:b=>{ document.querySelectorAll('#invmodal').forEach(x=>x.remove()); ACT.invite(b); },
+  ijoin:async b=>{ const id=b.dataset.id; b.disabled=true; await joinCloud(id); const c=CL.chals.find(x=>x.id===id);
+    if(c&&c.joined){ CL.invIn=CL.invIn.filter(i=>i.challenge_id!==id); sb.from('challenge_invites').delete().eq('challenge_id',id).eq('invitee',uid()).then(()=>{}); route(); } else b.disabled=false; },
+  idecline:async b=>{ const id=b.dataset.id; const {error}=await sb.from('challenge_invites').update({status:'declined'}).eq('challenge_id',id).eq('invitee',uid()); if(error) return toast(friendlyErr(error));
+    CL.invIn.forEach(i=>{ if(i.challenge_id===id) i.status='declined'; }); route(); toast('Invite declined'); },
   celebclose:()=>{ document.querySelectorAll('.celeb').forEach(x=>x.remove()); },
   tround:()=>{ T.rounds++; const r=$('#trounds'); if(r) r.textContent=T.rounds; beep(740,.08); },
   copy:b=>copyText(b.dataset.text),
@@ -2689,7 +2742,9 @@ document.addEventListener('submit',e=>{
       c={id:'c'+Date.now(),name,metric,start:iso(TODAY),end:iso(addDays(TODAY,days-1)),members,stake:$('#cs').value.trim(),code};
       if(tg>0) c.target=tg; if(metric==='workout' && D.wid) c.wid=D.wid; }
     S.feed.unshift({t:Date.now(),txt:`You started ${name}`}); UI.contestDraft=null; UI.newChal=false; UI.lastInvite=null;
-    if(signedIn()){ createCloudChallenge(c).then(()=>{ save(); route(); toast('Challenge started. Your friends can join it now.'); setTimeout(()=>celebrate(checkBadges()),1600); }).catch(err=>{ S.contests.unshift(c); save(); route(); toast(friendlyErr(err)+' Saved on this phone instead.'); }); return; }
+    if(signedIn()){ createCloudChallenge(c).then(()=>{ save(); route(); const nc=CL.chals[0];
+        if(CL.friends.length&&!CL.noInv&&nc){ toast('Challenge started. Pick friends to invite.'); setTimeout(()=>invitePicker(nc.id),350); } else toast('Challenge started. Your friends can join it now.');
+        setTimeout(()=>celebrate(checkBadges()),1600); }).catch(err=>{ S.contests.unshift(c); save(); route(); toast(friendlyErr(err)+' Saved on this phone instead.'); }); return; }
     S.contests.unshift(c); save(); route(); toast('Challenge started. Create an account so friends can join you.'); setTimeout(()=>celebrate(checkBadges()),1600); }
   if(f==='auth'){ doAuth(e.target.dataset.mode); return; }
   if(f==='addfriend'){ const v=$('#af').value; UI.addFriend=v; addFriend(v); return; }
