@@ -178,6 +178,8 @@ body.tvmode #main,body.tvmode nav,body.tvmode .side{display:none}
 @media (prefers-reduced-motion:reduce){.hype *{animation:none!important}}
 .pmod{display:flex;justify-content:center;gap:14px;margin-top:12px;font-size:13px}
 .pmod .backlink{color:var(--muted)}
+.celeb{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.celeb>.celeb-card{margin:auto 0;flex-shrink:0}
 .celeb-card{position:relative;background:var(--surface);color:var(--ink);border-radius:18px;padding:24px;max-width:380px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:popIn .35s cubic-bezier(.2,1.4,.4,1)}
 .celeb-emblem{width:84px;height:84px;margin:0 auto 8px;border-radius:50%;background:var(--accent);color:#fff;font-family:var(--display);font-size:40px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px var(--accent-soft)}
 .celeb-list{display:flex;flex-direction:column;gap:10px;margin-top:12px;text-align:left}
@@ -1600,12 +1602,13 @@ function challengeFriend(id){ document.querySelectorAll('#pmodal,#chfmodal').for
       <button class="btn ghost wide" data-act="chfclose" style="margin-top:10px">Cancel</button></div>`; }
   box.addEventListener('click',e=>{ if(e.target===box) box.remove(); }); document.body.appendChild(box); }
 /* ---------- Hype finish: your avatar + a hype word (videos drop into avatars/hype/<name>.mp4) ---------- */
-const HYPE_VID=[];
+const HYPE_VID=['gorilla','bear','wolf','lion','panther','octopus','phoenix','anvil'];
 function hypeWord(dn,lv,rows){ const s=streak();
   if(lv) return 'UNSTOPPABLE'; if(rows.some(e=>e.kind==='pr')) return 'ON FIRE'; if(s>=7) return 'NO DAYS OFF'; if(s>=3) return 'LOCKED IN'; if((dn.min||0)>=30) return 'BEAST MODE';
   const P=['BEAST MODE','LOCKED IN','BUILT DIFFERENT','ALL GAS','FORGED','IRON WILL']; return P[S.history.length%P.length]; }
 function hypeBlock(word){ const av=(S.profile&&S.profile.avatar)||''; const nm=av.startsWith('a:')?av.slice(2):''; const src=avatarSrc(av)||'avatars/anvil.jpg';
-  const media=HYPE_VID.includes(nm)?`<video src="avatars/hype/${nm}.mp4" poster="${src}" autoplay muted playsinline loop></video>`:`<img src="${src}" alt="">`;
+  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const media=HYPE_VID.includes(nm)&&!still?`<video src="avatars/hype/${nm}.mp4" poster="${src}" autoplay muted playsinline webkit-playsinline preload="auto" disablepictureinpicture></video>`:`<img src="${src}" alt="">`;
   return `<div class="hype" aria-hidden="true"><div class="hype-rays"></div><div class="hype-av">${media}</div><div class="hype-word">${esc(word)}</div></div>`; }
 const AVATARS=['gorilla','bear','wolf','lion','panther','octopus','phoenix','anvil'];
 function avatarSrc(v){ if(!v||typeof v!=='string') return ''; if(v.startsWith('a:')&&AVATARS.includes(v.slice(2))) return 'avatars/'+v.slice(2)+'.jpg'; if(/^data:image\/(jpeg|png|webp);base64,/.test(v)) return v; return ''; }
@@ -1688,7 +1691,7 @@ function celebrateCard(ev){ if(!ev.length) return; const box=document.createElem
     ${xp?`<p class="num" style="font-weight:700;color:var(--accent);margin-top:6px">+${xp} bonus XP</p>`:''}
     <button class="btn pri" data-act="celebclose" style="margin-top:12px;min-width:140px">${dn&&!lv&&!rows.length?"Let's go!":'Nice!'}</button>
     ${dn&&dn.wid!=null&&signedIn()&&CL.friends.length&&W(dn.wid)?`<button class="btn ghost wide" data-act="celebchal" data-id="${dn.wid}" style="margin-top:6px">Challenge a friend to this workout</button>`:''}</div>`;
-  document.body.appendChild(box); chord([523,659,784,1046],.18,110); buzz(400); confetti(box.querySelector('canvas')); if(dn) say(hypeWord(dn,lv,rows).toLowerCase()+'!',700);
+  document.body.appendChild(box); chord([523,659,784,1046],.18,110); buzz(400); confetti(box.querySelector('canvas')); if(dn) say(hypeWord(dn,lv,rows).toLowerCase()+'!',700); const hv=box.querySelector('.hype video'); if(hv){ hv.muted=true; const p=hv.play(); if(p&&p.catch) p.catch(()=>{}); hv.addEventListener('error',()=>{ hv.replaceWith(Object.assign(document.createElement('img'),{src:hv.poster,alt:''})); }); }
   if(signedIn()) ev.filter(e=>e.kind==='quest'||e.kind==='chest').slice(0,1).forEach(e=>postActivity(e.kind==='chest'?'Opened this week\'s quest chest':`Completed a quest: ${e.title}`,null,'challenge')); }
 function confetti(cv){ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; const W0=cv.width=innerWidth, H0=cv.height=innerHeight, g=cv.getContext('2d');
   const cols=['#eb6834','#2a78d6','#1baf7a','#eda100','#e87ba4','#ffffff']; const P=[...Array(140)].map(()=>({x:W0/2,y:H0*0.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:4+Math.random()*5,c:cols[Math.floor(Math.random()*cols.length)],a:Math.random()*6,s:(Math.random()-.5)*.3}));
