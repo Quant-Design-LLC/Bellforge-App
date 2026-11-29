@@ -165,6 +165,19 @@ body.tvmode #main,body.tvmode nav,body.tvmode .side{display:none}
 .prs b{font-size:20px}
 .celeb{position:fixed;inset:0;z-index:96;background:rgba(20,16,14,.55);display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .2s}
 .celeb .confetti{position:absolute;inset:0;pointer-events:none}
+.hype{position:relative;margin:-6px auto 8px;width:200px;height:186px}
+.hype-rays{position:absolute;left:50%;top:72px;width:250px;height:250px;margin:-125px 0 0 -125px;border-radius:50%;background:repeating-conic-gradient(rgba(235,104,52,.25) 0 9deg,transparent 9deg 22deg);-webkit-mask:radial-gradient(circle,#000 28%,transparent 68%);mask:radial-gradient(circle,#000 28%,transparent 68%);animation:hypeSpin 10s linear infinite}
+.hype-av{position:absolute;left:40px;top:8px;width:120px;height:120px;border-radius:50%;overflow:hidden;border:4px solid var(--accent);background:#222;animation:hypeIn .6s cubic-bezier(.2,1.6,.4,1) both,hypePulse 1.4s .6s ease-out infinite,hypeBob 2.4s .6s ease-in-out infinite}
+.hype-av img,.hype-av video{width:100%;height:100%;object-fit:cover;display:block}
+.hype-word{position:absolute;left:50%;bottom:4px;white-space:nowrap;font-weight:900;font-size:27px;line-height:1;letter-spacing:.03em;color:#fff;background:var(--accent);padding:7px 14px 6px;border-radius:8px;box-shadow:0 5px 0 #a8431b;transform:translateX(-50%) rotate(-5deg);animation:hypeSlam .45s .45s cubic-bezier(.2,1.8,.4,1) both}
+@keyframes hypeSlam{0%{transform:translateX(-50%) rotate(-5deg) scale(3);opacity:0}100%{transform:translateX(-50%) rotate(-5deg) scale(1);opacity:1}}
+@keyframes hypeIn{0%{transform:scale(.2) rotate(-20deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+@keyframes hypePulse{0%{box-shadow:0 0 0 0 rgba(235,104,52,.6)}100%{box-shadow:0 0 0 22px rgba(235,104,52,0)}}
+@keyframes hypeBob{0%,100%{translate:0 0}50%{translate:0 -6px}}
+@keyframes hypeSpin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.hype *{animation:none!important}}
+.pmod{display:flex;justify-content:center;gap:14px;margin-top:12px;font-size:13px}
+.pmod .backlink{color:var(--muted)}
 .celeb-card{position:relative;background:var(--surface);color:var(--ink);border-radius:18px;padding:24px;max-width:380px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.35);animation:popIn .35s cubic-bezier(.2,1.4,.4,1)}
 .celeb-emblem{width:84px;height:84px;margin:0 auto 8px;border-radius:50%;background:var(--accent);color:#fff;font-family:var(--display);font-size:40px;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 6px var(--accent-soft)}
 .celeb-list{display:flex;flex-direction:column;gap:10px;margin-top:12px;text-align:left}
@@ -1331,7 +1344,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- Accounts (Supabase) ---------- */
 const SB_URL='https://kwxwcuvsaldmebqfxwxy.supabase.co', SB_KEY='sb_publishable_SA6pj51ZNUxcN5Wb_LPTOg_-cObg6f2';
-const CL={user:null,profile:null,friends:[],incoming:[],outgoing:[],people:{},acts:[],chals:[],invIn:[],invOut:[],noInv:null,noPub:null,pub:null,pubQ:'',pubAt:null,loading:false,loaded:false,lastLoad:0,offline:false};
+const CL={blocked:[],noBlk:null,user:null,profile:null,friends:[],incoming:[],outgoing:[],people:{},acts:[],chals:[],invIn:[],invOut:[],noInv:null,noPub:null,pub:null,pubQ:'',pubAt:null,loading:false,loaded:false,lastLoad:0,offline:false};
 let sb=null;
 try{ if(S.keep===false && localStorage.getItem('bellforge-auth')){ localStorage.removeItem('bellforge-auth'); localStorage.removeItem('bellforge-cloud-cache'); UI.authMode='signin'; UI.wauth=true; } }catch(e){}
 try{ if(window.supabase&&window.supabase.createClient) sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'bellforge-auth'}}); }catch(e){ sb=null; }
@@ -1373,6 +1386,7 @@ async function cloudLoad(force){
     if(CL.noPub==null){ const t=await sb.from('profiles').select('is_public,bio').limit(1); CL.noPub=!!t.error; }
     if(CL.noDaily==null){ const t=await sb.from('challenge_members').select('daily').limit(1); CL.noDaily=!!t.error; }
     if(CL.noInv==null){ const t=await sb.from('challenge_invites').select('challenge_id').limit(1); CL.noInv=!!t.error; }
+    if(CL.noBlk==null){ const t=await sb.from('blocks').select('blocked').limit(1); CL.noBlk=!!t.error; }
     const PC=pcols();
     const {data:prof,error:pe}=await sb.from('profiles').select('id,username,display_name,level,created_at'+(CL.noStats?'':',avatar')+(CL.noPub?'':',is_public,bio')).eq('id',me).maybeSingle(); if(pe) throw pe;
     if(prof&&S.profile){ if(prof.avatar&&!S.profile.avatar){ S.profile.avatar=prof.avatar; save(); } else if(!prof.avatar&&S.profile.avatar&&!CL.noStats) sb.from('profiles').update({avatar:S.profile.avatar}).eq('id',me).then(()=>{}); }
@@ -1392,6 +1406,8 @@ async function cloudLoad(force){
       CL.outgoing=fr.filter(f=>f.status==='pending'&&f.requester===me).map(f=>f.addressee);
       CL.acts=aa.data||[]; CL.chals=(cc.data||[]).map(chalFromRow);
       if(!CL.noInv){ const ir=await sb.from('challenge_invites').select('challenge_id,inviter,invitee,status,created_at').order('created_at',{ascending:false}).limit(200); if(!ir.error){ CL.invIn=ir.data.filter(i=>i.invitee===me); CL.invOut=ir.data.filter(i=>i.inviter===me); } }
+      if(!CL.noBlk){ const br=await sb.from('blocks').select('blocked'); if(!br.error) CL.blocked=br.data.map(x=>x.blocked); }
+      dropBlocked();
       const miss=[...new Set([...CL.chals.flatMap(c=>[c.owner,...c.members.map(m=>m.id)]),...CL.invIn.map(i=>i.inviter)].filter(id=>!CL.people[id]))];
       if(miss.length){ const r=await sb.from('profiles').select(PC).in('id',miss); (r.data||[]).forEach(p=>CL.people[p.id]=p); }
       await restoreIfNeeded(); syncScores(); pushStats(); celebrate(checkBadges());
@@ -1450,7 +1466,7 @@ async function doAuth(mode){
   const email=$('#au-email').value.trim(), pass=$('#au-pass').value; const u=mode==='signup'?$('#au-user').value.trim().replace(/^@/,'').toLowerCase():'';
   UI.authEmail=email; UI.authUser=u; const keepEl=$('#au-keep'); if(keepEl) S.keep=keepEl.checked;
   if(!/^\S+@\S+\.\S+$/.test(email)) return authFail('Enter a valid email address.');
-  if(mode==='signup'){ if(!/^[a-z0-9_]{3,20}$/.test(u)) return authFail('Usernames are 3–20 characters: lowercase letters, numbers and _.'); if(pass.length<8) return authFail('Use at least 8 characters for your password.'); }
+  if(mode==='signup'){ if(!/^[a-z0-9_]{3,20}$/.test(u)) return authFail('Usernames are 3–20 characters: lowercase letters, numbers and _.'); if(pass.length<8) return authFail('Use at least 8 characters for your password.'); if(badText(u)) return authFail(BADMSG); }
   else if(!pass) return authFail('Enter your password.');
   UI.authBusy=true; UI.authErr=''; route();
   try{
@@ -1526,7 +1542,71 @@ function thisWeekCount(id){ const m=monday(TODAY).getTime(); return CL.acts.filt
 function lastSeen(id){ const a=CL.acts.find(a=>a.user_id===id&&a.kind==='workout'); if(!a) return 'No workouts in the last 2 weeks'; const d=Math.floor((Date.now()-new Date(a.created_at))/864e5); return 'Last workout '+(d<1?'today':d===1?'yesterday':d+' days ago'); }
 function agoTxt(t){ const s=(Date.now()-new Date(t))/1000; if(s<90) return 'just now'; if(s<3600) return Math.round(s/60)+' min ago'; if(s<86400) return Math.round(s/3600)+' h ago'; const d=Math.round(s/86400); return d===1?'yesterday':d+' days ago'; }
 const GEAR='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
-const APPV='1.0.21';
+const APPV='1.0.22';
+/* ---------- Safety: word filter, block and report (Apple 1.2 / Google UGC) ---------- */
+const BAD_S='shpx,fuvg,phag,avttre,avttn,snttbg,juber,nffubyr,cbea,ergneq,zbgures,xvxr,crqb,zbyrfg,pbpxfhpx,wvmm'.split(',').map(w=>w.replace(/[a-z]/g,c=>String.fromCharCode((c.charCodeAt(0)-84)%26+97)));
+const BAD_W=new Set('snt,sntf,qvpx,qvpxf,pbpx,pbpxf,chffl,encr,encrq,encvfg,anmv,anmvf,fcvp,puvax,gjng,fyhg,fyhgf,ovgpu,ovgpurf,xlf,uvgyre,jnax,phz,gvgf,qlxr,genaal,pbba,urvy,frk,kkk,ahqr,ahqrf'.split(',').map(w=>w.replace(/[a-z]/g,c=>String.fromCharCode((c.charCodeAt(0)-84)%26+97))));
+const BADMSG="That includes a word we don't allow. Please choose something else.";
+function badText(t){ if(!t) return false; const L={'0':'o','1':'i','!':'i','3':'e','4':'a','@':'a','5':'s','$':'s','7':'t','8':'b'};
+  const n=String(t).toLowerCase().replace(/[0-9!@$]/g,c=>L[c]||c); const flat=n.replace(/[^a-z]/g,'').replace(/scunthorp|penistone/g,'');
+  if(BAD_S.some(w=>flat.includes(w))) return true; return n.split(/[^a-z]+/).some(w=>BAD_W.has(w)); }
+function isBlocked(id){ return (CL.blocked||[]).includes(id); }
+function dropBlocked(){ const b=new Set(CL.blocked||[]); if(!b.size) return;
+  CL.friends=CL.friends.filter(id=>!b.has(id)); CL.incoming=CL.incoming.filter(id=>!b.has(id)); CL.outgoing=CL.outgoing.filter(id=>!b.has(id));
+  CL.acts=CL.acts.filter(a=>!b.has(a.user_id)); CL.invIn=CL.invIn.filter(i=>!b.has(i.inviter)); if(CL.pub) CL.pub=CL.pub.filter(id=>!b.has(id)); }
+async function blockUser(id){ if(!signedIn()) return; const me=uid(), name=pname(id);
+  if(CL.noBlk) return toast('Blocking needs the latest server update. Email development@quant-design.com and we will block them for you.');
+  const {error}=await sb.from('blocks').insert({blocker:me,blocked:id}); if(error&&!/duplicate/i.test(error.message||'')) return toast(friendlyErr(error));
+  await sb.from('friendships').delete().or(`and(requester.eq.${me},addressee.eq.${id}),and(requester.eq.${id},addressee.eq.${me})`);
+  S.blockedNames=S.blockedNames||{}; S.blockedNames[id]=name; save();
+  CL.blocked=[...new Set([...(CL.blocked||[]),id])]; dropBlocked(); document.querySelectorAll('#pmodal,#repmodal').forEach(x=>x.remove()); route();
+  toast(`${name} is blocked. You won't see each other on BellForge.`); }
+async function unblockUser(id){ const {error}=await sb.from('blocks').delete().eq('blocker',uid()).eq('blocked',id); if(error) return toast(friendlyErr(error));
+  CL.blocked=(CL.blocked||[]).filter(x=>x!==id); CL.pubAt=null; route(); toast('Unblocked'); }
+function blockedPanel(){ if(!signedIn()||!(CL.blocked||[]).length) return ''; const N=S.blockedNames||{};
+  return `<div class="panel" style="margin-bottom:16px"><h3>Blocked people</h3><p class="small muted" style="margin:2px 0 8px">They can't find you, see your activity, add you or invite you.</p>
+    ${CL.blocked.map(id=>`<div class="rowitem"><div class="who"><b>${esc((CL.people[id]&&CL.people[id].display_name)||N[id]||'Blocked user')}</b></div><button class="backlink" data-act="unblock" data-id="${id}">Unblock</button></div>`).join('')}</div>`; }
+const REPORT_REASONS=['Offensive name, photo or bio','Harassment or bullying','Hate speech or threats','Spam or fake account','Cheating in challenges','Something else'];
+function reportSheet(id){ document.querySelectorAll('#repmodal').forEach(x=>x.remove()); const name=pname(id);
+  const box=document.createElement('div'); box.className='celeb'; box.id='repmodal'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Report '+name);
+  box.innerHTML=`<form class="celeb-card stack" data-form="report" data-id="${id}" style="text-align:left">
+    <h2>Report ${esc(name)}</h2><p class="small muted">Reports are private. ${esc(name)} won't know it was you. We review every report within 24 hours.</p>
+    ${REPORT_REASONS.map((r,i)=>`<label class="keep" style="margin:0"><input type="radio" name="rr" value="${esc(r)}" ${i?'':'checked'}><span>${esc(r)}</span></label>`).join('')}
+    <label class="f">Details (optional)<textarea id="rd" maxlength="500" rows="3" style="width:100%;resize:vertical" placeholder="What happened?"></textarea></label>
+    <label class="keep" style="margin:0"><input type="checkbox" id="rb" checked><span>Also block ${esc(name)}</span></label>
+    <div class="row" style="gap:8px"><button class="btn pri" type="submit">Send report</button><button class="btn ghost" type="button" data-act="repclose">Cancel</button></div></form>`;
+  box.addEventListener('click',e=>{ if(e.target===box) box.remove(); }); document.body.appendChild(box); }
+async function sendReport(form){ const id=form.dataset.id; const reason=(form.querySelector('input[name=rr]:checked')||{}).value||'Something else'; const details=$('#rd').value.trim().slice(0,500); const alsoBlock=$('#rb').checked;
+  const btn=form.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent='Sending…';
+  let ok=false; if(!CL.noBlk){ const {error}=await sb.from('reports').insert({reporter:uid(),reported:id,reason,details:details||null}); ok=!error; }
+  if(!ok){ const p=CL.people[id]||{}; location.href=`mailto:development@quant-design.com?subject=${encodeURIComponent('BellForge report: @'+(p.username||id))}&body=${encodeURIComponent(reason+'\n\n'+details)}`; }
+  document.querySelectorAll('#repmodal').forEach(x=>x.remove());
+  if(alsoBlock) await blockUser(id); else document.querySelectorAll('#pmodal').forEach(x=>x.remove());
+  toast(ok?'Thanks. Your report was sent and we will review it within 24 hours.':'Thanks. Send the email that just opened and we will review it within 24 hours.'); }
+/* ---------- Challenge a friend: one tap from Friends, profiles and the finish screen ---------- */
+function challengeFriend(id){ document.querySelectorAll('#pmodal,#chfmodal').forEach(x=>x.remove());
+  if(!signedIn()) return toast('Sign in to challenge friends');
+  const box=document.createElement('div'); box.className='celeb'; box.id='chfmodal'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Challenge a friend');
+  if(!id){ const fr=CL.friends.slice().sort((a,b)=>pname(a).localeCompare(pname(b)));
+    box.innerHTML=`<div class="celeb-card" style="text-align:left"><h2>Who are you challenging?</h2>
+      ${fr.length?`<div class="invlist">${fr.map(f=>`<button class="invrow" style="width:100%;background:none;border:0;cursor:pointer" data-act="chalf" data-id="${f}">${avatar(f,36)}<span class="who"><b>${esc(pname(f))}</b><span class="handle">${esc(phandle(f))}</span></span><span class="chip">Challenge</span></button>`).join('')}</div>`
+        :`<p class="small" style="margin-top:10px">Add a friend first: search <b>Find people</b> or add them by username on the Friends tab.</p>`}
+      <button class="btn ghost wide" data-act="chfclose" style="margin-top:12px">Cancel</button></div>`; }
+  else { const name=pname(id); const mine=CL.noInv?[]:CL.chals.filter(c=>c.joined&&contestDays(c).left>0&&!c.members.some(m=>m.id===id));
+    box.innerHTML=`<div class="celeb-card"><div class="pav">${avatar(id,72)}</div><h2 style="margin-top:8px">Challenge ${esc(name)}</h2>
+      <p class="small muted" style="margin:2px 0 12px">Pick a challenge. ${esc(name)} gets an invite right away.</p>
+      <div class="stack" style="text-align:left"><button class="btn pri wide" data-act="newchalfor" data-id="${id}">Start a new challenge</button>
+      ${mine.map(c=>`<button class="btn wide" data-act="pinv" data-c="${c.id}" data-id="${id}">Add to ${esc(c.name)} · ${contestDays(c).left} days left</button>`).join('')}</div>
+      <button class="btn ghost wide" data-act="chfclose" style="margin-top:10px">Cancel</button></div>`; }
+  box.addEventListener('click',e=>{ if(e.target===box) box.remove(); }); document.body.appendChild(box); }
+/* ---------- Hype finish: your avatar + a hype word (videos drop into avatars/hype/<name>.mp4) ---------- */
+const HYPE_VID=[];
+function hypeWord(dn,lv,rows){ const s=streak();
+  if(lv) return 'UNSTOPPABLE'; if(rows.some(e=>e.kind==='pr')) return 'ON FIRE'; if(s>=7) return 'NO DAYS OFF'; if(s>=3) return 'LOCKED IN'; if((dn.min||0)>=30) return 'BEAST MODE';
+  const P=['BEAST MODE','LOCKED IN','BUILT DIFFERENT','ALL GAS','FORGED','IRON WILL']; return P[S.history.length%P.length]; }
+function hypeBlock(word){ const av=(S.profile&&S.profile.avatar)||''; const nm=av.startsWith('a:')?av.slice(2):''; const src=avatarSrc(av)||'avatars/anvil.jpg';
+  const media=HYPE_VID.includes(nm)?`<video src="avatars/hype/${nm}.mp4" poster="${src}" autoplay muted playsinline loop></video>`:`<img src="${src}" alt="">`;
+  return `<div class="hype" aria-hidden="true"><div class="hype-rays"></div><div class="hype-av">${media}</div><div class="hype-word">${esc(word)}</div></div>`; }
 const AVATARS=['gorilla','bear','wolf','lion','panther','octopus','phoenix','anvil'];
 function avatarSrc(v){ if(!v||typeof v!=='string') return ''; if(v.startsWith('a:')&&AVATARS.includes(v.slice(2))) return 'avatars/'+v.slice(2)+'.jpg'; if(/^data:image\/(jpeg|png|webp);base64,/.test(v)) return v; return ''; }
 function avatar(id,size){ const me=id==='me'||pname(id)==='You'; const n=me?(CL.profile&&(CL.profile.display_name||CL.profile.username))||(S.profile&&S.profile.name)||'Me':pname(id);
@@ -1591,7 +1671,7 @@ function prStats(hs){ const byW={}, byWm={}, byWx={}; let longest=0; const amrap
   const r={wk:{label:'Most workouts in a week',v:Math.max(0,...Object.values(byW))}, wkm:{label:'Most minutes in a week',v:Math.max(0,...Object.values(byWm)),u:'min'},
     long:{label:'Longest workout',v:longest,u:'min'}, streak:{label:'Longest streak',v:ls,u:ls===1?'day':'days'}, wkx:{label:'Most XP in a week',v:Math.max(0,...Object.values(byWx)),u:'XP'}};
   Object.entries(amrap).forEach(([n,v])=>r['am:'+n]={label:`${n} (AMRAP rounds)`,v}); return r; }
-function newPRs(){ const hs=S.history; if(hs.length<6) return []; // records start counting once there is something to beat const a=prStats(hs.slice(0,-1)), b=prStats(hs); const out=[];
+function newPRs(){ const hs=S.history; if(hs.length<6) return []; /* records start counting once there is something to beat */ const a=prStats(hs.slice(0,-1)), b=prStats(hs); const out=[];
   Object.keys(b).forEach(k=>{ if(a[k]&&a[k].v>0&&b[k].v>a[k].v) out.push({kind:'pr',title:b[k].label,val:b[k].v+(b[k].u?' '+b[k].u:'')}); }); return out.slice(0,3); }
 function prPanel(){ const r=prStats(S.history); const rows=Object.values(r).filter(x=>x.v>0); if(!rows.length) return '';
   return `<div class="panel" style="margin-bottom:16px"><h3>Personal records</h3><div class="prs">${rows.map(x=>`<div><span class="small muted">${esc(x.label)}</span><b class="num">${x.v.toLocaleString()}${x.u?` <small>${x.u}</small>`:''}</b></div>`).join('')}</div></div>`; }
@@ -1600,13 +1680,15 @@ function celebrateCard(ev){ if(!ev.length) return; const box=document.createElem
   const lv=ev.find(e=>e.kind==='level'), dn=ev.find(e=>e.kind==='done'), xp=ev.reduce((a,e)=>a+(e.xp||0),0), rows=ev.filter(e=>e.kind!=='level'&&e.kind!=='done');
   const dline=dn?`${esc(dn.title)} · ${dn.min} min${dn.gain?` · <b style="color:var(--accent)">+${dn.gain} XP</b>`:''}`:'';
   box.innerHTML=`<canvas class="confetti"></canvas><div class="celeb-card">
-    ${lv?`<div class="celeb-emblem num">${lv.L}</div><h2>Level ${lv.L}!</h2><p class="muted">${rankFor(lv.L)!==rankFor(lv.L-1)?`New rank: <b>${esc(rankFor(lv.L))}</b>`:`${esc(rankFor(lv.L))} · ${levelFor(totalXP()).toNext.toLocaleString()} XP to level ${lv.L+1}`}</p>${dn?`<p class="small" style="margin-top:4px">Workout complete: ${dline}</p>`:''}`
-      :dn?`<div class="celeb-emblem"><svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div><h2>${dn.mob?'Session complete!':'Workout complete!'}</h2><p class="muted" style="margin-top:2px">${dline}</p><p class="small" style="margin-top:6px">${(()=>{ const s=streak(); return s>1?`${s}-day streak. Keep it going.`:'Nice work. Come back tomorrow to start a streak.'; })()}</p>`
+    ${dn?hypeBlock(hypeWord(dn,lv,rows)):''}
+    ${lv?`${dn?'':`<div class="celeb-emblem num">${lv.L}</div>`}<h2>Level ${lv.L}!</h2><p class="muted">${rankFor(lv.L)!==rankFor(lv.L-1)?`New rank: <b>${esc(rankFor(lv.L))}</b>`:`${esc(rankFor(lv.L))} · ${levelFor(totalXP()).toNext.toLocaleString()} XP to level ${lv.L+1}`}</p>${dn?`<p class="small" style="margin-top:4px">Workout complete: ${dline}</p>`:''}`
+      :dn?`<h2>${dn.mob?'Session complete!':'Workout complete!'}</h2><p class="muted" style="margin-top:2px">${dline}</p><p class="small" style="margin-top:6px">${(()=>{ const s=streak(); return s>1?`${s}-day streak. Keep it going.`:'Nice work. Come back tomorrow to start a streak.'; })()}</p>`
       :`<h2>${ev[0].kind==='pr'?'New personal record!':ev[0].kind==='badge'?'Badge earned!':ev[0].kind==='chest'?'Chest unlocked!':'Quest complete!'}</h2>`}
     <div class="celeb-list">${rows.map(e=>`<div class="celeb-row">${e.kind==='badge'?badgeIcon(e.b,true,40):e.kind==='chest'?CHEST_SVG(true):e.kind==='pr'?FLAME(30):'<span class="qchk on">✓</span>'}<div><b>${esc(e.title)}</b><div class="small muted">${e.kind==='pr'?esc(e.val):e.kind==='badge'?esc(e.b.how):'+'+e.xp+' XP'}</div></div></div>`).join('')}</div>
     ${xp?`<p class="num" style="font-weight:700;color:var(--accent);margin-top:6px">+${xp} bonus XP</p>`:''}
-    <button class="btn pri" data-act="celebclose" style="margin-top:12px;min-width:140px">${dn&&!lv&&!rows.length?"Let's go!":'Nice!'}</button></div>`;
-  document.body.appendChild(box); chord([523,659,784,1046],.18,110); buzz(400); confetti(box.querySelector('canvas'));
+    <button class="btn pri" data-act="celebclose" style="margin-top:12px;min-width:140px">${dn&&!lv&&!rows.length?"Let's go!":'Nice!'}</button>
+    ${dn&&dn.wid!=null&&signedIn()&&CL.friends.length&&W(dn.wid)?`<button class="btn ghost wide" data-act="celebchal" data-id="${dn.wid}" style="margin-top:6px">Challenge a friend to this workout</button>`:''}</div>`;
+  document.body.appendChild(box); chord([523,659,784,1046],.18,110); buzz(400); confetti(box.querySelector('canvas')); if(dn) say(hypeWord(dn,lv,rows).toLowerCase()+'!',700);
   if(signedIn()) ev.filter(e=>e.kind==='quest'||e.kind==='chest').slice(0,1).forEach(e=>postActivity(e.kind==='chest'?'Opened this week\'s quest chest':`Completed a quest: ${e.title}`,null,'challenge')); }
 function confetti(cv){ if(matchMedia('(prefers-reduced-motion: reduce)').matches) return; const W0=cv.width=innerWidth, H0=cv.height=innerHeight, g=cv.getContext('2d');
   const cols=['#eb6834','#2a78d6','#1baf7a','#eda100','#e87ba4','#ffffff']; const P=[...Array(140)].map(()=>({x:W0/2,y:H0*0.35,vx:(Math.random()-.5)*14,vy:-Math.random()*14-4,r:4+Math.random()*5,c:cols[Math.floor(Math.random()*cols.length)],a:Math.random()*6,s:(Math.random()-.5)*.3}));
@@ -2028,9 +2110,11 @@ function finish(){
   if(T.prog && S.enrolled[T.prog.pid] && !S.enrolled[T.prog.pid].done.includes(T.prog.k)) S.enrolled[T.prog.pid].done.push(T.prog.k);
   else if(!T.prog && T.wid) Object.keys(S.enrolled||{}).forEach(pid=>{ const p=PM[pid], k=p?nextSlot(p):-1; if(k>=0&&p.sched[k]===T.wid){ S.enrolled[pid].done.push(k); T.prog={pid,k}; } });
   S.feed.unshift({t:Date.now(),txt:`You finished ${T.title} (${min} min)`});
-  const prs=newPRs(), quests=checkQuests(); const lvAfter=levelFor(totalXP()).L, newBadges=checkBadges();
+  // Bonus extras (records, quests, badges) must never stop a workout from finishing.
+  const safe=(f,d)=>{ try{ return f(); }catch(e){ console.error('finish extra failed',e); return d; } };
+  const prs=safe(newPRs,[]), quests=safe(checkQuests,[]); const lvAfter=levelFor(totalXP()).L, newBadges=safe(checkBadges,[]);
   T.reward={xp:totalXP()-xpBefore, L:lvAfter, up:lvAfter>lvBefore, badges:newBadges, quests, prs};
-  const ev=[{kind:'done',title:T.title,min,gain:T.reward.xp,mob:!!(hw&&hw.mob)},...(lvAfter>lvBefore?[{kind:'level',L:lvAfter}]:[]),...quests,...newBadges.map(b=>({kind:'badge',title:b.name,b})),...prs]; setTimeout(()=>celebrateCard(ev),900);
+  const ev=[{kind:'done',title:T.title,min,wid:typeof T.wid==='number'?T.wid:null,gain:T.reward.xp,mob:!!(hw&&hw.mob)},...(lvAfter>lvBefore?[{kind:'level',L:lvAfter}]:[]),...quests,...newBadges.map(b=>({kind:'badge',title:b.name,b})),...prs]; setTimeout(()=>{ try{ celebrateCard(ev); }catch(e){ console.error('celebration failed',e); } },900);
   const done=S.history.filter(h=>!h.sample).length;
   const askReview = done>=3 && !S.reviewAsked;
   if(askReview) S.reviewAsked=true;
@@ -2269,7 +2353,7 @@ function newChallengePanel(){
 }
 function vFriends(){
   const on=signedIn(); const me=uid();
-  if(UI.newChal || UI.contestDraft) return `<div class="head"><div><h1>${UI.contestDraft?'Start a challenge':'Challenges'}</h1></div></div>${newChallengePanel()}`;
+  if(UI.newChal || UI.contestDraft) return `<div class="head"><div><h1>${UI.contestDraft?'Start a challenge':'Challenges'}</h1></div></div>${UI.chalFor?`<div class="note" style="margin-bottom:12px">${avatar(UI.chalFor,28)}<span>Challenging <b>${esc(pname(UI.chalFor))}</b>. They get an invite the moment you start it.</span></div>`:''}${newChallengePanel()}`;
   const mine=[...(on?CL.chals.filter(c=>c.joined):[]),...S.contests];
   const invs=pendingInv(), invIds=new Set(invs.map(x=>x.c.id));
   const open=on?CL.chals.filter(c=>!c.joined&&contestDays(c).left>0&&c.owner!==me&&!invIds.has(c.id)):[];
@@ -2286,7 +2370,7 @@ function vFriends(){
   const reqs = on&&CL.incoming.length ? `<div class="panel" style="margin-bottom:16px"><span class="lbl">Friend requests</span>${CL.incoming.map(id=>`<div class="rowitem">${avatar(id)}<div class="who"><b>${esc(pname(id))}</b><span class="handle">${esc(phandle(id))}</span></div><button class="btn pri sm" data-act="faccept" data-id="${id}">Accept</button><button class="btn ghost sm" data-act="fdecline" data-id="${id}" aria-label="Decline">✕</button></div>`).join('')}</div>` : '';
   const feed=CL.acts.slice(0,15).map(a=>`<div class="rowitem"><div class="who"><span><b style="display:inline">${esc(pname(a.user_id))}</b> <span class="handle">${a.user_id===uid()?'':esc(phandle(a.user_id))}</span> ${esc(a.title.replace(/^(Finished|Started|Joined|Earned|Reached|Completed|Opened)/,m=>m.toLowerCase()))}${a.minutes?` · ${a.minutes} min`:''}</span></div><span class="small muted" style="white-space:nowrap">${agoTxt(a.created_at)}</span></div>`).join('');
   return `
-  <div class="head"><div><h1>Friends</h1><p class="sub">${sub}</p></div><button class="btn pri" data-act="invite">Invite friends</button></div>
+  <div class="head"><div><h1>Friends</h1><p class="sub">${sub}</p></div>${on&&CL.friends.length?`<div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn pri" data-act="chalf">Challenge</button><button class="btn" data-act="invite">Invite</button></div>`:`<button class="btn pri" data-act="invite">Invite friends</button>`}</div>
   ${on&&CL.offline?`<p class="small muted" style="margin:-6px 0 12px">Offline. Showing your last update.</p>`:''}
   ${account}${reqs}
   ${invs.length?`<div class="panel invp" style="margin-bottom:16px"><span class="lbl">Challenge invites</span>${inviteRows(invs)}</div>`:''}
@@ -2299,7 +2383,7 @@ function vFriends(){
     <div class="panel">
       <div class="row between"><h2>Friends <span class="muted">(${CL.friends.length})</span></h2>${CL.loading?'<span class="small muted">Updating…</span>':`<button class="backlink" data-act="refresh">Refresh</button>`}</div>
       <form class="row" data-form="addfriend" style="gap:8px;margin:10px 0 4px;flex-wrap:nowrap"><input id="af" type="text" maxlength="21" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Add by username" aria-label="Friend's username" style="flex:1;min-width:0" value="${esc(UI.addFriend||'')}"><button class="btn pri" type="submit">Add</button></form>
-      ${CL.friends.map(id=>{ const f=fstats(id); return `<div class="rowitem">${avatar(id)}<div class="who"><span><b style="display:inline">${esc(pname(id))}</b> <span class="handle">${esc(phandle(id))}</span></span><span class="small muted" style="display:block">${f.has?`Level ${f.L} · ${esc(rankFor(f.L))} · ${f.ww} this week${f.streak?` · ${FLAME(13)} ${f.streak}-day streak`:''}`:`${thisWeekCount(id)} this week · ${lastSeen(id)}`}</span></div><button class="backlink" data-act="fremove" data-id="${id}">Remove</button></div>`; }).join('')}
+      ${CL.friends.map(id=>{ const f=fstats(id); return `<div class="rowitem">${avatar(id)}<div class="who"><span><b style="display:inline">${esc(pname(id))}</b> <span class="handle">${esc(phandle(id))}</span></span><span class="small muted" style="display:block">${f.has?`Level ${f.L} · ${esc(rankFor(f.L))} · ${f.ww} this week${f.streak?` · ${FLAME(13)} ${f.streak}-day streak`:''}`:`${thisWeekCount(id)} this week · ${lastSeen(id)}`}</span></div><button class="btn sm pri" data-act="chalf" data-id="${id}">Challenge</button><button class="backlink" data-act="fremove" data-id="${id}" style="margin-left:6px">Remove</button></div>`; }).join('')}
       ${CL.outgoing.map(id=>`<div class="rowitem">${avatar(id)}<div class="who"><span><b style="display:inline">${esc(pname(id))}</b> <span class="handle">${esc(phandle(id))}</span></span><span class="small muted" style="display:block">Request sent</span></div><button class="backlink" data-act="fcancel" data-id="${id}">Cancel</button></div>`).join('')}
       ${!CL.friends.length&&!CL.outgoing.length?'<p class="small muted" style="padding:8px 0 0">No friends yet. Tap <b>Invite friends</b>, then add them by username once they sign up.</p>':''}
     </div>
@@ -2351,6 +2435,7 @@ function vSettings(){ const P=S.profile;
   return `<div class="head"><div><button class="backlink" data-act="nav" data-v="progress" style="margin-bottom:4px">‹ Dashboard</button><h1>Settings</h1><p class="sub">Your profile, bells, timer and app colors.</p></div></div>
   <div class="panel row" style="gap:16px;margin-bottom:16px;flex-wrap:nowrap"><button class="avbtn" data-act="avpick" aria-label="Change your avatar">${avatar('me',64)}</button><div style="min-width:0"><b style="font-size:18px">${esc(P.name)}</b><div class="small muted">${signedIn()&&CL.profile?'@'+esc(CL.profile.username)+' · ':''}Tap your picture to change it. Edit your name below.</div></div></div>
   ${accountPanel()}
+  ${blockedPanel()}
   ${signedIn()&&!CL.noPub&&CL.profile?`<form class="panel stack" data-form="pubprof" style="margin-bottom:16px">
     <div class="row between"><h3>Public profile</h3><button type="button" class="btn sm" data-act="prof" data-id="${uid()}">View my profile</button></div>
     <label class="gitem" style="font-size:14px"><input type="checkbox" id="pp-on" ${CL.profile.is_public?'checked':''}><span>Show my profile publicly so anyone on BellForge can find me, add me and challenge me</span></label>
@@ -2374,7 +2459,7 @@ function vSettings(){ const P=S.profile;
       <button class="btn pri" type="submit">Save</button>
     </div>
   </form>
-  <div class="panel" style="margin-top:16px"><h3>About</h3><p class="small muted" style="margin-top:4px">BellForge ${APPV} · <a href="https://quant-design-llc.github.io/bellforge/privacy/" target="_blank" rel="noopener">Privacy</a> · <a href="https://quant-design-llc.github.io/bellforge/terms/" target="_blank" rel="noopener">Terms</a> · Contact development@quant-design.com</p></div>`;
+  <div class="panel" style="margin-top:16px"><h3>About</h3><p class="small muted" style="margin-top:4px">BellForge ${APPV} · <a href="https://quant-design-llc.github.io/bellforge/privacy/" target="_blank" rel="noopener">Privacy</a> · <a href="https://quant-design-llc.github.io/bellforge/terms/" target="_blank" rel="noopener">Terms</a> · Contact development@quant-design.com · <a href="mailto:development@quant-design.com?subject=BellForge%20report">Report a problem or person</a></p><p class="small muted" style="margin-top:6px">BellForge has zero tolerance for abusive or offensive content. Tap anyone's name to report or block them.</p></div>`;
 }
 function vProgress(){
   const P=S.profile; const tot=S.history.length; const mins=S.history.reduce((a,h)=>a+h.min,0);
@@ -2488,9 +2573,9 @@ function pcols(){ return 'id,username,display_name'+(CL.noStats?'':',xp,xp_week,
 async function loadPeople(q){ if(!signedIn()||CL.noPub) return; q=(q||'').trim().replace(/^@/,'').replace(/[^a-zA-Z0-9_ .-]/g,'').slice(0,30);
   let qb=sb.from('profiles').select(pcols()).eq('is_public',true).neq('id',uid());
   if(q) qb=qb.or(`username.ilike.%${q}%,display_name.ilike.%${q}%`);
-  const {data,error}=await qb.order('xp_week',{ascending:false}).limit(q?30:60);
+  let {data,error}=await qb.order('xp_week',{ascending:false}).limit(q?30:60);
   if(error){ if(/column|schema/i.test(error.message||'')) CL.noPub=true; return; }
-  CL.pubP=CL.pubP||{}; data.forEach(p=>{ CL.pubP[p.id]=p; CL.people[p.id]=Object.assign(CL.people[p.id]||{},p); }); CL.pub=data.map(p=>p.id); CL.pubQ=q; CL.pubAt=Date.now(); }
+  data=data.filter(p=>!isBlocked(p.id)); CL.pubP=CL.pubP||{}; data.forEach(p=>{ CL.pubP[p.id]=p; CL.people[p.id]=Object.assign(CL.people[p.id]||{},p); }); CL.pub=data.map(p=>p.id); CL.pubQ=q; CL.pubAt=Date.now(); }
 function relBtn(id){ const p=CL.people[id]||{};
   if(CL.friends.includes(id)) return `<span class="chip pill-good">Friends</span>`;
   if(CL.outgoing.includes(id)) return `<span class="chip">Requested</span>`;
@@ -2537,9 +2622,10 @@ async function profileSheet(id){
       <div id="precent" class="precent"><span class="lbl">Recent workouts</span><div class="small muted" style="margin-top:6px">Loading…</div></div>`
       :`<p class="small muted" style="margin-top:12px">${esc(name)} keeps their profile private. Add them as a friend to see their progress and challenge them.</p>`}
     <div class="row" style="justify-content:center;gap:8px;margin-top:14px;flex-wrap:wrap">
-      ${me?`<button class="btn pri" data-act="nav" data-v="settings">Edit profile</button>`:fr?(mine.length&&!CL.noInv?`<button class="btn pri" data-act="pchalpick" data-id="${id}">Invite to a challenge</button>`:`<button class="btn pri" data-act="newchalfor" data-id="${id}">Start a challenge</button>`):relBtn(id)}
+      ${me?`<button class="btn pri" data-act="nav" data-v="settings">Edit profile</button>`:fr?`<button class="btn pri" data-act="chalf" data-id="${id}">Challenge ${esc(name.split(' ')[0])}</button>`:relBtn(id)}
       <button class="btn ghost" data-act="pclose">Close</button></div>
     <div id="pchals"></div>
+    ${me?'':`<div class="pmod" id="pmod"><button class="backlink" data-act="preport" data-id="${id}">Report</button><button class="backlink" data-act="pblock" data-id="${id}">Block</button></div>`}
   </div>`;
   box.addEventListener('click',e=>{ if(e.target===box) box.remove(); });
   document.body.appendChild(box);
@@ -2802,7 +2888,15 @@ const ACT={
   pchalpick:b=>{ const id=b.dataset.id; const mine=CL.chals.filter(c=>c.joined&&contestDays(c).left>0&&!c.members.some(m=>m.id===id)); const el=$('#pchals'); if(!el) return;
     el.innerHTML=`<div class="stack" style="margin-top:12px;text-align:left"><span class="lbl">Pick a challenge</span>${mine.map(c=>`<button class="btn wide" data-act="pinv" data-c="${c.id}" data-id="${id}">${esc(c.name)} · ${contestDays(c).left} days left</button>`).join('')}</div>`; },
   pinv:async b=>{ b.disabled=true; try{ await sendInvites(b.dataset.c,[b.dataset.id]); document.querySelectorAll('#pmodal').forEach(x=>x.remove()); toast(`Invite sent to ${pname(b.dataset.id)}`); route(); }catch(e){ b.disabled=false; toast(friendlyErr(e)); } },
-  newchalfor:()=>{ document.querySelectorAll('#pmodal').forEach(x=>x.remove()); UI.newChal=true; UI.contestDraft=null; if(location.hash!=='#friends') location.hash='friends'; else route(); toast('Pick a challenge, then invite your friend'); },
+  chalf:b=>challengeFriend(b.dataset.id||''),
+  chfclose:()=>document.querySelectorAll('#chfmodal').forEach(x=>x.remove()),
+  celebchal:b=>{ document.querySelectorAll('.celeb').forEach(x=>x.remove()); const w=W(+b.dataset.id); if(!w) return; UI.contestDraft={name:(w.name+' Showdown').slice(0,40),metric:'workout',days:7,wid:w.id,stake:''}; UI.chalFor=null; location.hash='friends'; },
+  preport:b=>reportSheet(b.dataset.id),
+  repclose:()=>document.querySelectorAll('#repmodal').forEach(x=>x.remove()),
+  pblock:b=>{ const id=b.dataset.id, el=$('#pmod'); if(!el) return; el.innerHTML=`<div class="stack" style="text-align:center"><span class="small">Block ${esc(pname(id))}? They won't be able to find you, see your activity, add you or invite you. They aren't told.</span><div class="row" style="justify-content:center;gap:8px"><button class="btn sm" style="background:var(--bad);border-color:var(--bad);color:#fff" data-act="pblock2" data-id="${id}">Block</button><button class="btn ghost sm" data-act="prof" data-id="${id}">Cancel</button></div></div>`; },
+  pblock2:b=>{ b.disabled=true; blockUser(b.dataset.id); },
+  unblock:b=>unblockUser(b.dataset.id),
+  newchalfor:b=>{ document.querySelectorAll('#pmodal,#chfmodal').forEach(x=>x.remove()); UI.chalFor=b&&b.dataset.id||null; UI.newChal=true; UI.contestDraft=null; if(location.hash!=='#friends') location.hash='friends'; else route(); toast('Pick a challenge, then invite your friend'); },
   cinvite:b=>{ if(!signedIn()) return toast('Sign in to invite friends'); invitePicker(b.dataset.id); },
   isend:async b=>{ const cid=b.dataset.id; const ids=[...document.querySelectorAll('#invmodal input[name=invf]:checked:not(:disabled)')].map(x=>x.value);
     if(!ids.length) return toast('Tick at least one friend'); b.disabled=true; b.textContent='Sending…';
@@ -2829,7 +2923,7 @@ const ACT={
   wguest:()=>{ S.guest=true; UI.wauth=false; save(); route(); },
   showauth:b=>{ UI.showAuth=true; UI.authMode=b.dataset.m; UI.authErr=''; if(b.dataset.go){ location.hash='friends'; } else route(); },
   hideauth:()=>{ UI.showAuth=false; UI.authErr=''; route(); },
-  newchal:b=>{ UI.newChal=b.dataset.on==='1'; UI.contestDraft=null; route(); },
+  newchal:b=>{ UI.newChal=b.dataset.on==='1'; UI.contestDraft=null; if(!UI.newChal) UI.chalFor=null; route(); },
   customchal:()=>{ UI.contestDraft={name:'',metric:'sessions',days:7,stake:''}; route(); },
   setupsignin:()=>{ UI.setupSignin=true; UI.authErr=''; route(); },
   setupback:()=>{ UI.setupSignin=false; UI.authErr=''; route(); },
@@ -2896,7 +2990,7 @@ document.addEventListener('submit',e=>{
   if(f==='custom'){ const ex=$('#cx-ex').value, w=Math.max(5,+$('#cx-w').value||40), r=Math.max(0,+$('#cx-r').value||0), n=Math.min(50,Math.max(1,+$('#cx-n').value||8));
     const steps=[{k:'ready',secs:10,label:'Get ready',ex}]; for(let i=1;i<=n;i++){ steps.push({k:'work',ex,secs:w,label:EXM[ex].name,target:w+'s work',round:i}); if(i<n && r) steps.push({k:'rest',secs:r,label:'Rest',ex}); }
     loadTimer(steps,null,`Custom: ${EXM[ex].name}`); route(); }
-  if(f==='contest'){ const name=$('#cn').value.trim(); if(!name) return; const D=UI.contestDraft||{};
+  if(f==='contest'){ const name=$('#cn').value.trim(); if(!name) return; if(badText(name)||badText(($('#cs')||{}).value)) return toast(BADMSG); const D=UI.contestDraft||{};
     let c;
     const members=[{id:'me'}];
     const code=Math.random().toString(36).slice(2,10).toUpperCase();
@@ -2907,19 +3001,22 @@ document.addEventListener('submit',e=>{
       if(tg>0) c.target=tg; if(metric==='workout' && D.wid) c.wid=D.wid; }
     S.feed.unshift({t:Date.now(),txt:`You started ${name}`}); UI.contestDraft=null; UI.newChal=false; UI.lastInvite=null;
     if(signedIn()){ createCloudChallenge(c).then(()=>{ save(); route(); const nc=CL.chals[0];
-        if(CL.friends.length&&!CL.noInv&&nc){ toast('Challenge started. Pick friends to invite.'); setTimeout(()=>invitePicker(nc.id),350); } else toast('Challenge started. Your friends can join it now.');
+        const cf=UI.chalFor; UI.chalFor=null;
+        if(cf&&nc&&!CL.noInv){ sendInvites(nc.id,[cf]).then(()=>{ toast(`Challenge sent to ${pname(cf)}`); postActivity(`Challenged ${pname(cf)} to ${nc.name}`,null,'challenge'); route(); }).catch(err=>toast(friendlyErr(err))); }
+        else if(CL.friends.length&&!CL.noInv&&nc){ toast('Challenge started. Pick friends to invite.'); setTimeout(()=>invitePicker(nc.id),350); } else toast('Challenge started. Your friends can join it now.');
         setTimeout(()=>celebrate(checkBadges()),1600); }).catch(err=>{ S.contests.unshift(c); save(); route(); toast(friendlyErr(err)+' Saved on this phone instead.'); }); return; }
     S.contests.unshift(c); save(); route(); toast('Challenge started. Create an account so friends can join you.'); setTimeout(()=>celebrate(checkBadges()),1600); }
   if(f==='auth'){ doAuth(e.target.dataset.mode); return; }
-  if(f==='pubprof'){ setPublic($('#pp-on').checked,$('#pp-bio').value.trim()); return; }
+  if(f==='report'){ sendReport(e.target); return; }
+  if(f==='pubprof'){ if(badText($('#pp-bio').value)) return toast(BADMSG); setPublic($('#pp-on').checked,$('#pp-bio').value.trim()); return; }
   if(f==='addfriend'){ const v=$('#af').value; UI.addFriend=v; addFriend(v); return; }
-  if(f==='username'){ const u=$('#un').value.trim().replace(/^@/,'').toLowerCase(); if(!/^[a-z0-9_]{3,20}$/.test(u)){ toast('Usernames are 3–20 characters: lowercase letters, numbers and _'); return; }
+  if(f==='username'){ const u=$('#un').value.trim().replace(/^@/,'').toLowerCase(); if(!/^[a-z0-9_]{3,20}$/.test(u)){ toast('Usernames are 3–20 characters: lowercase letters, numbers and _'); return; } if(badText(u)) return toast(BADMSG);
     sb.from('profiles').insert({id:uid(),username:u,display_name:((S.profile&&S.profile.name)||u).slice(0,30),level:S.prefs.level||1}).then(({error})=>{ if(error) return toast(friendlyErr(error)); S.restoredFor=uid(); save(); cloudLoad(true); toast(`You're @${u}`); }); return; }
-  if(f==='setup'){ const name=$('#su-name').value.trim(); if(!name){ $('#su-name').focus(); return; } const U=UI.setup;
+  if(f==='setup'){ const name=$('#su-name').value.trim(); if(!name){ $('#su-name').focus(); return; } if(badText(name)) return toast(BADMSG); const U=UI.setup;
     S.profile={name,created:iso(TODAY)}; S.prefs.level=U.level; S.prefs.goal=U.goal; S.prefs.hasBell=U.bell; S.prefs.unit=U.unit; S.prefs.bells=U.bell?U.bells.slice():[]; const pr=$('#su-pair'); S.prefs.pair=!!(U.bell&&pr&&pr.checked); if(!U.bell) UI.filters.bells='0';
     save(); location.hash='today'; route(); toast('All set, '+name+'. Let\'s train.');
     if(signedIn()){ const upd={display_name:name.slice(0,30),level:U.level}; Object.assign(CL.profile,upd); sb.from('profiles').update(upd).eq('id',uid()).then(()=>{}); } }
-  if(f==='profile'){ const n=$('#pf-name').value.trim(); if(n) S.profile.name=n; S.prefs.level=+$('#pf-level').value; S.prefs.goal=+$('#pf-goal').value; S.prefs.hasBell=$('#pf-bell').value==='1'; S.prefs.restMove=$('#pf-rm').value; S.prefs.restRound=$('#pf-rr').value; S.prefs.sound=$('#pf-snd').value; S.prefs.voice=$('#pf-voice').value==='1'; S.prefs.awake=$('#pf-awake').value==='1'; S.prefs.theme=$('#pf-theme').value; applyTheme(); save(); route(); toast('Settings saved');
+  if(f==='profile'){ const n=$('#pf-name').value.trim(); if(badText(n)) return toast(BADMSG); if(n) S.profile.name=n; S.prefs.level=+$('#pf-level').value; S.prefs.goal=+$('#pf-goal').value; S.prefs.hasBell=$('#pf-bell').value==='1'; S.prefs.restMove=$('#pf-rm').value; S.prefs.restRound=$('#pf-rr').value; S.prefs.sound=$('#pf-snd').value; S.prefs.voice=$('#pf-voice').value==='1'; S.prefs.awake=$('#pf-awake').value==='1'; S.prefs.theme=$('#pf-theme').value; applyTheme(); save(); route(); toast('Settings saved');
     if(signedIn()){ const upd={display_name:S.profile.name.slice(0,30),level:S.prefs.level}; Object.assign(CL.profile,upd); sb.from('profiles').update(upd).eq('id',uid()).then(()=>{}); } }
   if(f==='friend'){ const v=$('#fa').value.trim(); if(!v) return; S.friends.push({id:'u'+Date.now(),name:v.includes('@')?v.split('@')[0]:v,streak:0,mpd:8,spw:3,last:'–',status:'pending'}); save(); route(); toast(`Friend request ready for ${v}`); }
 });
