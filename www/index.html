@@ -176,6 +176,46 @@ body.tvmode #main,body.tvmode nav,body.tvmode .side{display:none}
 @keyframes hypeBob{0%,100%{translate:0 0}50%{translate:0 -6px}}
 @keyframes hypeSpin{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){.hype *{animation:none!important}}
+.head .seg{max-width:100%;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.head .seg::-webkit-scrollbar{display:none}
+.head .seg button{flex-shrink:0;white-space:nowrap}
+.celeb-card.pwcard{max-width:440px;width:100%;text-align:left}
+.pwcard h2,.pwcard .pwbadge{text-align:center;display:block;margin-left:auto;margin-right:auto}.pwcard .pwbadge{width:max-content}
+.pwperk div{text-align:left}
+.pwbadge{display:inline-block;background:var(--accent);color:#fff;font-weight:800;font-size:12px;letter-spacing:.12em;padding:4px 10px;border-radius:6px}
+.pwperks{display:flex;flex-direction:column;gap:10px}
+.pwperk{display:flex;gap:12px;align-items:flex-start}.pwperk>span{font-size:22px;line-height:1.2}.pwperk div{display:flex;flex-direction:column}
+.pwopts{display:flex;flex-direction:column;gap:8px}
+.pwopt{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:none;color:inherit;cursor:pointer}
+.pwopt[aria-checked=true]{border-color:var(--accent);background:rgba(235,104,52,.10)}
+.pwradio{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex-shrink:0}
+.pwopt[aria-checked=true] .pwradio{border:6px solid var(--accent)}
+.pwfine{font-size:11.5px;line-height:1.45;color:var(--muted);margin-top:10px}
+.blurrow{filter:blur(5px);pointer-events:none;user-select:none}
+.plock{position:relative;overflow:hidden}.plock>*:not(.lockov){filter:blur(5px);pointer-events:none;user-select:none}
+.lockov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:2;background:rgba(0,0,0,.15)}
+.lockcta{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border:1px solid var(--accent);border-radius:12px;padding:10px 14px;background:rgba(235,104,52,.08)}
+.kudos{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.kbtn{border:1px solid var(--line);background:none;color:inherit;border-radius:999px;padding:3px 10px;font-size:15px;cursor:pointer;min-height:32px}
+.kbtn[aria-pressed=true]{border-color:var(--accent);background:rgba(235,104,52,.16)}
+.bdopts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.bdnum input{width:84px}
+.bdlist{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.bdrow{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--bg2,rgba(255,255,255,.02))}
+.bdtop,.bdbot{display:flex;align-items:center;gap:10px}
+.bdbot{margin-top:6px;padding-left:30px}
+.bdbot input{width:72px}
+.bdn{width:20px;text-align:center;font-weight:700;color:var(--accent)}
+.bdimg,.bdprow img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:#222;flex-shrink:0}
+.bdinfo{display:flex;flex-direction:column;min-width:0;flex:1}
+.bdinfo b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iconbtn{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:none;color:inherit;font-size:15px;cursor:pointer;flex-shrink:0}
+.iconbtn:disabled{opacity:.3;cursor:default}
+.bdpcard{max-width:520px;width:100%;max-height:86vh;display:flex;flex-direction:column}
+.bdplist{overflow-y:auto;margin-top:10px;display:flex;flex-direction:column;gap:6px;min-height:0;flex:1}
+.bdprow{display:flex;align-items:center;gap:10px;padding:6px;border:1px solid var(--line);border-radius:10px;background:none;color:inherit;text-align:left;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips .chip[aria-pressed=true]{background:var(--accent);color:#fff;border-color:var(--accent)}
 .pmod{display:flex;justify-content:center;gap:14px;margin-top:12px;font-size:13px}
 .pmod .backlink{color:var(--muted)}
 .celeb{overflow-y:auto;-webkit-overflow-scrolling:touch}
@@ -954,9 +994,9 @@ function rxText(ex,item,w){
 const REST_AUTO={1:30,2:25,3:20};
 function prefsNow(){ try{ return S.prefs||{}; }catch(e){ return null; } } // null while the library is first built
 function adjNow(){ try{ return S.adj||0; }catch(e){ return 0; } }
-function restMoveSecs(w){ const P=prefsNow(); if(!P) return w.restEx; const v=P.restMove; const a=adjNow(); const d=a>=3?-5:a<0?5*-a:0;
+function restMoveSecs(w){ if(w&&w.custom) return w.restEx; const P=prefsNow(); if(!P) return w.restEx!=null?w.restEx:(REST_AUTO[w.lv]||20); const v=P.restMove; const a=adjNow(); const d=a>=3?-5:a<0?5*-a:0;
   return (v&&v!=='auto')? Math.max(10,+v) : Math.max(15,(REST_AUTO[P.level||w.lv]||w.restEx)+d); }
-function restRoundSecs(w){ const P=prefsNow(); if(!P) return w.restRound; const v=P.restRound; const a=adjNow(); const d=a>=3?-10:a<0?10*-a:0;
+function restRoundSecs(w){ if(w&&w.custom) return w.restRound; const P=prefsNow(); if(!P) return w.restRound!=null?w.restRound:60; const v=P.restRound; const a=adjNow(); const d=a>=3?-10:a<0?10*-a:0;
   return (v&&v!=='auto')? +v : Math.max(30,w.restRound+d); }
 function buildSteps(w){
   const it=w.items.filter(i=>!i.fin), fin=w.items.find(i=>i.fin);
@@ -1200,12 +1240,314 @@ save();
 const UI={filters:{view:'cols',col:'',lv:0,bells:'',space:'',fmt:'',dur:'',q:'',saved:false,limit:24}, len:{}, vary:{}, contestDraft:null, lastInvite:null};
 
 /* ---------- derived ---------- */
-const W = id => WORKOUTS[id-1];
+const W = id => id>=9000 ? (UI.peek||{})[id] : id>=5000 ? myW(id) : WORKOUTS[id-1];
+/* ---------- Kudos on friends' posts and quick challenge taunts (preset, nothing typed) ---------- */
+const KUDOS=[['fire','🔥'],['muscle','💪'],['clap','👏']];
+const TAUNTS=['Your move.','Catch me if you can.','Is that all you got?','Rematch?','Coming for that top spot.','See you at the top.'];
+async function loadKudos(){ if(!signedIn()||CL.noKudos) return; const ids=CL.acts.map(a=>a.id).filter(x=>typeof x==='number'); if(!ids.length) return;
+  const {data,error}=await sb.from('activity_kudos').select('activity_id,user_id,emoji').in('activity_id',ids.slice(0,150));
+  if(error){ if(/activity_kudos|schema cache|does not exist/i.test(error.message||'')) CL.noKudos=true; return; }
+  CL.kudos={}; (data||[]).forEach(k=>(CL.kudos[k.activity_id]=CL.kudos[k.activity_id]||[]).push(k)); kudosPaint(); }
+function kudosBar(a){ return `<div data-kb="${a.id}">${kudosInner(a)}</div>`; }
+function kudosPaint(){ document.querySelectorAll('[data-kb]').forEach(el=>{ const a=CL.acts.find(x=>String(x.id)===el.dataset.kb); if(a) el.innerHTML=kudosInner(a); }); }
+function kudosInner(a){ if(CL.noKudos||typeof a.id!=='number') return ''; const L=(CL.kudos||{})[a.id]||[]; const own=a.user_id===uid(); const my=(L.find(k=>k.user_id===uid())||{}).emoji;
+  if(own){ if(!L.length) return ''; return `<div class="kudos small muted">${KUDOS.map(([k,e])=>{ const n=L.filter(x=>x.emoji===k).length; return n?`<span title="${esc(L.filter(x=>x.emoji===k).map(x=>pname(x.user_id)).join(', '))}">${e} ${n}</span>`:''; }).join(' ')}</div>`; }
+  return `<div class="kudos">${KUDOS.map(([k,e])=>{ const n=L.filter(x=>x.emoji===k).length; return `<button class="kbtn" data-act="kudo" data-id="${a.id}" data-k="${k}" aria-pressed="${my===k}" aria-label="${k} kudos">${e}${n?` <span class="num">${n}</span>`:''}</button>`; }).join('')}</div>`; }
+async function giveKudo(id,k){ if(!signedIn()) return; CL.kudos=CL.kudos||{}; const L=CL.kudos[id]=CL.kudos[id]||[]; const i=L.findIndex(x=>x.user_id===uid()); const prev=i>=0?L[i].emoji:null;
+  if(i>=0) L.splice(i,1); if(prev!==k) L.push({activity_id:id,user_id:uid(),emoji:k}); kudosPaint(); if(prev!==k) buzz(30);
+  const r=prev===k?await sb.from('activity_kudos').delete().eq('activity_id',id).eq('user_id',uid()):await sb.from('activity_kudos').upsert({activity_id:id,user_id:uid(),emoji:k},{onConflict:'activity_id,user_id'});
+  if(r.error) toast(friendlyErr(r.error)); }
+function tauntSheet(cid){ const c=CL.chals.find(x=>x.id===cid); if(!c) return; document.querySelectorAll('#tmodal').forEach(x=>x.remove());
+  const box=document.createElement('div'); box.className='celeb'; box.id='tmodal'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Send a taunt');
+  box.innerHTML=`<div class="celeb-card" style="text-align:left"><h2>Taunt the group</h2><p class="small muted" style="margin:4px 0 12px">Posts to your friends' feed for ${esc(c.name)}.</p>
+    <div class="stack">${TAUNTS.map((t,i)=>`<button class="btn wide" data-act="tsend" data-c="${cid}" data-i="${i}">“${esc(t)}”</button>`).join('')}<button class="btn ghost wide" data-act="tclose2">Cancel</button></div></div>`;
+  box.addEventListener('click',e=>{ if(e.target===box) box.remove(); }); document.body.appendChild(box); }
+function sendTaunt(cid,i){ const c=CL.chals.find(x=>x.id===cid); document.querySelectorAll('#tmodal').forEach(x=>x.remove()); if(!c) return;
+  S.taunts=S.taunts||{}; const last=S.taunts[cid]||0; if(Date.now()-last<3600e3) return toast('One taunt an hour per challenge. Let your swings do the talking.');
+  S.taunts[cid]=Date.now(); save(); postActivity(`Taunted ${c.name}: “${TAUNTS[i]}”`,null,'challenge'); rerender(['friends']); toast('Taunt sent'); }
+/* ---------- Your own workouts: build, save, share, discover and follow creators ---------- */
+const BFMTS=[['circuit','Circuit','Each move once, short rest, repeat for rounds'],['emom','EMOM','Every minute on the minute, rotate through the moves'],['amrap','AMRAP','As many rounds as possible in the time'],['ladder','Ladder','Reps climb each rung'],['tabata','Tabata','20s on, 10s off, 8 rounds per move'],['complex','Complex','Flow move to move without setting the bell down']];
+const LADDERS=[[1,2,3,4,5],[2,4,6,8,10],[1,2,3,4,5,6,7,8,9,10],[5,4,3,2,1],[10,8,6,4,2]];
+const clampN=(v,a,b,d)=>{ v=Math.round(+v); return isFinite(v)?Math.max(a,Math.min(b,v)):d; };
+const uwRid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+let MYC={};
+function mywList(){ if(!Array.isArray(S.myw)) S.myw=[]; return S.myw; }
+function mywDirty(){ MYC={}; }
+function myW(id){ if(!(id in MYC)){ const d=mywList().find(x=>x.id===id); MYC[id]=d?matW(d):null; } return MYC[id]||undefined; }
+function matW(d){
+  const items=(d.items||[]).filter(i=>i&&EXM[i.ex]).slice(0,12).map(i=>i.secs?{ex:i.ex,secs:clampN(i.secs,5,600,30)}:{ex:i.ex,reps:clampN(i.reps,1,100,8)});
+  if(!items.length) return null; const exs=items.map(i=>EXM[i.ex]);
+  const lad=(Array.isArray(d.rungs)&&d.rungs.length?d.rungs:[1,2,3,4,5]).slice(0,12).map(n=>clampN(n,1,50,1));
+  const w={id:d.id,custom:true,code:d.code?'#'+d.code:'MY WORKOUT',name:String(d.name||'My workout').slice(0,40),notes:String(d.notes||'').slice(0,400),
+    fmt:BFMTS.some(f=>f[0]===d.fmt)?d.fmt:'circuit',lv:Math.max(1,...exs.map(e=>e.lv||1)),rounds:clampN(d.rounds,1,12,3),minutes:clampN(d.minutes,4,60,12),rungs:lad,
+    restEx:clampN(d.restEx,0,180,20),restRound:clampN(d.restRound,0,300,60),items,focus:'Custom',bw:exs.every(e=>!isBell(e)),
+    equip:exs.some(e=>e.dbl)?'Double bells':'Single bell',gear:[],space:'small',tier:'free',
+    by:d.by||null,cid:d.cid||null,shareCode:d.code||null,vis:d.vis||'private',mine:!d.by,done:d.done||0,saves:d.saves||0,src:d};
+  return restamp(w);
+}
+function draftFrom(w){ const s=w.src||w; return {id:w.mine?w.id:null,name:w.mine?w.name:(w.name+' (my version)').slice(0,40),notes:w.notes||'',fmt:w.fmt,rounds:w.rounds,minutes:w.minutes,rungs:w.rungs.slice(),restEx:w.restEx,restRound:w.restRound,items:w.items.map(i=>({...i})),vis:w.mine?(s.vis||'private'):'private'}; }
+function newDraft(){ return {id:null,name:'',notes:'',fmt:'circuit',rounds:3,minutes:12,rungs:[1,2,3,4,5],restEx:20,restRound:60,items:[],vis:signedIn()?'friends':'private'}; }
+function nextMywId(){ const L=mywList(); const used=new Set(L.map(x=>x.id)); for(let i=5001;i<9000;i++) if(!used.has(i)) return i; return null; }
+function exAmtDefault(ex){ const e=EXM[ex]; return e.unit==='sec'?{secs:30}:{reps:e.sided?6:10}; }
+
+/* ---------- Premium: Apple / Google in-app purchase through RevenueCat, plus web checkout (Stripe) on the website ---------- */
+// Public SDK keys from RevenueCat (safe in the app). Until they are filled in, nothing in the app is locked.
+const RC_KEYS={ios:'',android:''};
+const WEB_BUY_PAGE='https://quant-design-llc.github.io/bellforge/premium/';
+const PREM_ENT='premium';
+const FREE_PROGRAMS=['p1','p7'];
+const FREE_BUILDS=3;
+const TERMS_URL='https://quant-design-llc.github.io/bellforge/terms/', PRIVACY_URL='https://quant-design-llc.github.io/bellforge/privacy/';
+const RCP=()=>NP('Purchases');
+function rcPlatform(){ try{ const C=window.Capacitor; return C&&C.getPlatform?C.getPlatform():'web'; }catch(e){ return 'web'; } }
+function rcKey(){ const p=rcPlatform(); return p==='ios'?RC_KEYS.ios:p==='android'?RC_KEYS.android:''; }
+function premLive(){ return !!(rcKey()&&RCP()); }
+function isPrem(){ const p=S.prem; return !!(p&&p.on&&(!p.exp||new Date(p.exp).getTime()>Date.now()-36e5)); }
+function locked(){ return premLive()&&!isPrem(); }
+function proW(w){ return !!(w&&w.tier==='pro'&&!w.custom); }
+function needsPremW(w){ return locked()&&proW(w); }
+function needsPremP(p){ return locked()&&p&&!FREE_PROGRAMS.includes(p.id); }
+function mineCount(){ return mywList().filter(d=>!d.by).length; }
+let rcReady=null;
+function premInit(){ if(rcReady) return rcReady; const P=RCP(), key=rcKey(); if(!P||!key) return (rcReady=Promise.resolve(false));
+  rcReady=(async()=>{ try{ await P.configure({apiKey:key,appUserID:signedIn()?uid():null}); try{ P.addCustomerInfoUpdateListener(ci=>premApply(ci)); }catch(e){}
+      const {customerInfo}=await P.getCustomerInfo(); premApply(customerInfo); return true; }catch(e){ console.warn('Purchases setup failed',e); return false; } })();
+  return rcReady; }
+function premApply(ci){ if(!ci) return; const was=isPrem(); const e=ci.entitlements&&ci.entitlements.active&&ci.entitlements.active[PREM_ENT];
+  S.prem={on:!!e,exp:(e&&e.expirationDate)||null,store:(e&&e.store)||'',trial:!!(e&&e.periodType==='TRIAL'),renews:!!(e&&e.willRenew),mgmt:ci.managementURL||null,checked:Date.now()}; save();
+  if(S.trialRem&&(!S.prem.trial||!S.prem.renews)) trialReminder(false);
+  if(was!==isPrem()){ const v=(location.hash||'').slice(1); if(v!=='timer') route(); } }
+async function premIdentify(){ const P=RCP(); if(!P||!rcKey()) return; if(!(await premInit())) return;
+  try{ if(signedIn()){ const r=await P.logIn({appUserID:uid()}); premApply(r.customerInfo); } else { const r=await P.logOut(); premApply(r.customerInfo); } }catch(e){} }
+const PREM_PERKS={onboard:['Start strong: 7 days of Premium, free','Every workout, every program and full meal plans. Cancel anytime.'],today:['Train with everything','Every workout, every program and full meal plans.'],workout:[WORKOUTS.filter(w=>w.tier==='pro').length+' Advanced and BellForge Original workouts','Tougher sessions built for experienced lifters'],program:['All 11 multi-week programs','Swing to Snatch, Strength Builder, Advanced Iron and more'],build:['Unlimited custom workouts','Build, save and share as many as you like'],meals:['Your full week of meals','Plus a grocery list sorted by aisle'],settings:['Everything in BellForge','All workouts, programs, meal plans and custom workouts']};
+const PREM_ALL=[['💪','All '+WORKOUTS.length+' workouts','Including '+WORKOUTS.filter(w=>w.tier==='pro').length+' Advanced and Originals'],['📅','All 11 programs','Multi-week plans that build week by week'],['🛠️','Unlimited custom workouts','Build and share as many as you want'],['🥗','Full meal plans','Every day of the week and a grocery list']];
+function pkgInfo(pk){ const p=pk.product||{}; const yr=/ANNUAL/i.test(pk.packageType||'')||/year|annual/i.test(pk.identifier||''); const intro=p.introPrice;
+  const trial=intro&&(+intro.price===0)?(intro.periodNumberOfUnits||7)+'-'+String(intro.periodUnit||'DAY').toLowerCase().replace(/s$/,''):'';
+  return {yr,price:p.priceString||'',per:yr?'year':'month',trial,monthly:yr&&p.price?(p.currencyCode==='USD'?'$':'')+(p.price/12).toFixed(2):'',raw:p.price||0}; }
+async function paywall(why){ document.querySelectorAll('#pwmodal').forEach(x=>x.remove()); why=why||'settings'; UI.pwWhy=why; track('paywall_view',{why});
+  const box=document.createElement('div'); box.className='celeb'; box.id='pwmodal'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','BellForge Premium');
+  const perk=PREM_PERKS[why]||PREM_PERKS.settings;
+  box.innerHTML=`<div class="celeb-card pwcard"><div style="display:flex;justify-content:flex-end"><button class="btn ghost sm" data-act="pwclose" aria-label="Close">✕</button></div>
+    <div class="pwbadge">PREMIUM</div><h2 style="margin-top:8px">${esc(perk[0])}</h2><p class="small muted" style="margin:4px 0 14px">${esc(perk[1])}</p>
+    <div class="pwperks">${PREM_ALL.map(([i,t,d])=>`<div class="pwperk"><span aria-hidden="true">${i}</span><div><b>${t}</b><span class="small muted">${d}</span></div></div>`).join('')}</div>
+    <div id="pwpkgs" style="margin-top:14px"><p class="small muted">Loading prices…</p></div></div>`;
+  box.addEventListener('click',e=>{ if(e.target===box){ UI.pwKeep=false; box.remove(); } }); document.body.appendChild(box);
+  const P=RCP(); let pks=[];
+  if(P&&await premInit()){ try{ const o=await P.getOfferings(); pks=((o&&o.current&&o.current.availablePackages)||[]).filter(pk=>/MONTHLY|ANNUAL/i.test(pk.packageType||'')); }catch(e){} }
+  UI.pwPkgs=pks.sort((a,b)=>pkgInfo(b).yr-pkgInfo(a).yr); UI.pwSel=0; pwRender(); }
+function pwRender(){ const el=$('#pwpkgs'); if(!el) return; const pks=UI.pwPkgs||[];
+  if(!pks.length){ el.innerHTML=`<p class="small">Subscriptions aren't available right now. Check your connection and try again.</p><button class="btn wide" data-act="pwrestore" style="margin-top:8px">Restore purchases</button>`; return; }
+  const infos=pks.map(pkgInfo); const mo=infos.find(i=>!i.yr); const sel=infos[UI.pwSel]||infos[0];
+  const store=rcPlatform()==='ios'?'Apple ID':'Google Play account', mgr=rcPlatform()==='ios'?'App Store account settings':'Google Play subscriptions';
+  el.innerHTML=`<div class="pwopts" role="radiogroup" aria-label="Plan">${infos.map((i,k)=>{ const save=i.yr&&mo&&mo.raw?Math.round((1-i.raw/(mo.raw*12))*100):0;
+      return `<button class="pwopt" role="radio" aria-checked="${k===UI.pwSel}" data-act="pwsel" data-k="${k}"><span><b>${i.yr?'Yearly':'Monthly'}</b>${save>0?`<span class="chip pill-good" style="margin-left:6px">Save ${save}%</span>`:''}<br><span class="small muted">${i.trial?i.trial+' free trial, then ':''}${esc(i.price)} / ${i.per}${i.monthly?` (${i.monthly}/mo)`:''}</span></span><span class="pwradio" aria-hidden="true"></span></button>`; }).join('')}</div>
+    <button class="btn pri wide" data-act="pwbuy" style="margin-top:12px;min-height:48px;font-size:16px">${sel.trial?'Start my free '+sel.trial.split('-')[0]+'-day trial':'Subscribe for '+esc(sel.price)+' / '+sel.per}</button>
+    <p class="pwfine">${sel.trial?`Free for ${sel.trial.split('-')[0]} days, then ${esc(sel.price)} per ${sel.per}. `:`${esc(sel.price)} per ${sel.per}. `}Payment is charged to your ${store}${sel.trial?' when the trial ends':' when you confirm'}. The subscription renews automatically unless you cancel at least 24 hours before the end of the current period. Cancel anytime in your ${mgr}.</p>
+    ${UI.pwWhy==='onboard'?'<button class="btn ghost wide" data-act="pwclose" style="margin-top:4px">Continue with the free plan</button>':''}<div class="row" style="justify-content:center;gap:14px;margin-top:6px"><button class="backlink" data-act="pwrestore">Restore purchases</button><a class="backlink" href="${TERMS_URL}" target="_blank" rel="noopener">Terms of Use</a><a class="backlink" href="${PRIVACY_URL}" target="_blank" rel="noopener">Privacy</a></div>`; }
+async function pwBuy(btn){ const pk=(UI.pwPkgs||[])[UI.pwSel]; const P=RCP(); if(!pk||!P) return; btn.disabled=true; const old=btn.textContent; btn.textContent='Opening…';
+  UI.pwKeep=true;
+  try{ const r=await P.purchasePackage({aPackage:pk}); premApply(r.customerInfo);
+    if(isPrem()){ const info=pkgInfo(pk); track('purchase',{pkg:info.yr?'yearly':'monthly',trial:!!(S.prem&&S.prem.trial),why:UI.pwWhy||''}); chord([523,659,784,1046],.18,110); buzz(300); pwWelcome(); }
+  }catch(e){ if(e&&(e.userCancelled||String(e.code)==='1'||/cancel/i.test(e.message||''))){ } else toast('The purchase did not go through. '+((e&&e.message)||'Please try again.')); }
+  if(!isPrem()) UI.pwKeep=false; btn.disabled=false; btn.textContent=old; }
+function pwWelcome(){ const card=document.querySelector('#pwmodal .pwcard'); if(!card){ toast('Welcome to BellForge Premium!'); route(); return; } const p=S.prem||{};
+  const end=p.exp?new Date(p.exp).toLocaleDateString(undefined,{month:'long',day:'numeric'}):'';
+  card.innerHTML=`<div style="text-align:center"><div class="pwbadge">PREMIUM</div><h2 style="margin-top:10px">You're in!</h2><p class="muted" style="margin:6px 0 14px">Every workout, program and meal plan is unlocked.</p>
+    ${p.trial&&end&&LNP()?`<p class="small">Your free trial ends <b>${esc(end)}</b>. Want a reminder 2 days before, so you're never surprised by a charge?</p><button class="btn pri wide" data-act="trrem" style="margin-top:10px">Remind me</button><button class="btn ghost wide" data-act="pwdone" style="margin-top:6px">No thanks</button>`
+      :`<button class="btn pri wide" data-act="pwdone">Let's train</button>`}</div>`;
+  const m=document.getElementById('pwmodal'); route(); if(m&&!m.isConnected) document.body.appendChild(m); }
+async function premRestore(){ const P=RCP(); if(!P||!(await premInit())) return toast('Purchases are not available right now');
+  try{ const r=await P.restorePurchases(); premApply(r.customerInfo); track('restore',{ok:isPrem()}); toast(isPrem()?'Premium restored':`No active subscription found for this ${rcPlatform()==='ios'?'Apple ID':'Google account'}. Bought on our website? Sign in with the same BellForge account.`); if(isPrem()) document.querySelectorAll('#pwmodal').forEach(x=>x.remove()); route(); }catch(e){ toast('Could not restore. '+((e&&e.message)||'')); } }
+function premPanel(){ if(!premLive()) return ''; const p=S.prem||{};
+  if(isPrem()){ const d=p.exp?new Date(p.exp).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+    const src=p.store==='APP_STORE'?'Apple':p.store==='PLAY_STORE'?'Google Play':/STRIPE|RC_BILLING|WEB/i.test(p.store||'')?'the BellForge website':'';
+    return `<div class="panel" style="margin-bottom:16px"><div class="row between"><h3>BellForge Premium</h3><span class="chip pill-good">${p.trial?'Free trial':'Active'}</span></div>
+      <p class="small muted" style="margin-top:4px">${d?(p.renews?`Renews ${d}`:`Ends ${d}`):'Active'}${src?` · billed through ${src}`:''}</p>
+      ${p.mgmt?`<a class="btn sm" href="${esc(p.mgmt)}" target="_blank" rel="noopener" style="margin-top:10px">Manage subscription</a>`:''}</div>`; }
+  return `<div class="panel" style="margin-bottom:16px"><div class="row between"><div><h3>BellForge Premium</h3><p class="small muted" style="margin-top:2px">All workouts, all programs, unlimited custom workouts and full meal plans.</p></div><button class="btn pri" data-act="paywall" data-why="settings">Try 7 days free</button></div>
+    <button class="backlink" data-act="pwrestore" style="margin-top:8px">Restore purchases</button></div>`; }
+/* ---------- Funnel tracking (anonymous steps, insert-only) ---------- */
+const EV_ONCE=new Set(['first_open','onboard_done','first_finish']);
+function iid(){ if(!S.iid){ S.iid=(uwRid()+uwRid()).slice(0,24); save(); } return S.iid; }
+function track(name,props){ try{ if(!sb) return; if(EV_ONCE.has(name)){ S.evs=S.evs||{}; if(S.evs[name]) return; S.evs[name]=1; save(); }
+  const row={install_id:iid(),user_id:signedIn()?uid():null,name,props:{...(props||{}),v:APPV,p:rcPlatform(),prem:isPrem()}};
+  sb.from('events').insert(row).then(()=>{},()=>{}); }catch(e){} }
+function trackOpen(){ track('first_open'); const d=iso(TODAY); if(S.evDay!==d){ S.evDay=d; save(); track('open'); } }
+/* ---------- Trial reminder: a phone notification 2 days before the free trial ends ---------- */
+const LNP=()=>NP('LocalNotifications');
+async function trialReminder(on){ const L=LNP(); const p=S.prem||{}; if(!L) return false;
+  try{ if(!on||!p.trial||!p.exp){ await L.cancel({notifications:[{id:7001}]}); S.trialRem=false; save(); return true; }
+    let perm=await L.checkPermissions(); if(perm.display!=='granted') perm=await L.requestPermissions();
+    if(perm.display!=='granted'){ toast('Turn on notifications for BellForge in your phone settings to get the reminder'); return false; }
+    const end=new Date(p.exp); let at=new Date(end.getTime()-2*864e5); at.setHours(10,0,0,0); if(at.getTime()<Date.now()+36e5) at=new Date(Date.now()+36e5);
+    await L.schedule({notifications:[{id:7001,title:'Your BellForge trial ends in 2 days',body:`Premium renews ${end.toLocaleDateString(undefined,{month:'short',day:'numeric'})}. Keep training, or cancel anytime in your ${rcPlatform()==='ios'?'App Store':'Google Play'} settings.`,schedule:{at,allowWhileIdle:true}}]});
+    S.trialRem=at.toISOString(); save(); return true; }catch(e){ console.warn('reminder',e); return false; } }
+function premTodayCard(){ if(!locked()||(S.premHide&&S.premHide>Date.now())) return '';
+  return `<div class="lockcta" style="margin-bottom:16px"><span><b>Unlock every workout, program and meal plan.</b><br><span class="small muted">7 days free, then $39.99 a year. Cancel anytime.</span></span><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm pri" data-act="paywall" data-why="today">Try free</button><button class="iconbtn" data-act="premhide" aria-label="Hide for now">✕</button></span></div>`; }
+/* Builder screen */
+function vBuild(){
+  const D=UI.bd||(UI.bd=newDraft()); const f=D.fmt; const amt=f==='circuit'||f==='complex'||f==='emom'||f==='amrap';
+  const est=D.items.length?matW({...D,id:0}):null;
+  const num=(k,lab,min,max,suf)=>`<label class="f bdnum">${lab}<span class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" inputmode="numeric" data-bd="${k}" min="${min}" max="${max}" value="${D[k]}"><span class="small muted">${suf||''}</span></span></label>`;
+  const opts=f==='circuit'?num('rounds','Rounds',1,12)+num('restEx','Rest between moves',0,180,'sec')+num('restRound','Rest between rounds',0,300,'sec')
+    :f==='complex'?num('rounds','Rounds',1,12)+num('restRound','Rest between rounds',0,300,'sec')
+    :f==='emom'||f==='amrap'?num('minutes','Minutes',4,60)
+    :f==='ladder'?`<label class="f">Rungs<select data-bdsel="rungs">${LADDERS.map((r,i)=>`<option value="${i}" ${r.join()===D.rungs.join()?'selected':''}>${r.join('-')}</option>`).join('')}</select></label>${num('restEx','Rest between moves',0,180,'sec')}${num('restRound','Rest between rungs',0,300,'sec')}`
+    :num('restRound','Rest between moves',0,300,'sec');
+  const rows=D.items.map((it,i)=>{ const e=EXM[it.ex]; return `<div class="bdrow">
+      <div class="bdtop"><span class="bdn num">${i+1}</span><img class="bdimg" src="${e.img}" alt="" loading="lazy"><div class="bdinfo"><b>${esc(e.name)}</b><span class="small muted">${esc(e.focus)}${e.sided?' · each side':''}</span></div><button class="iconbtn" data-act="bdrm" data-i="${i}" aria-label="Remove ${esc(e.name)}">✕</button></div>
+      <div class="bdbot">${amt?`<input type="number" inputmode="numeric" class="bdamt" data-bdi="${i}" min="1" max="600" value="${it.secs||it.reps}" aria-label="Amount for ${esc(e.name)}"><select data-bdu="${i}" aria-label="Unit"><option value="reps" ${it.secs?'':'selected'}>reps</option><option value="secs" ${it.secs?'selected':''}>sec</option></select>`:`<span class="small muted">${f==='ladder'?'Reps follow the rungs':'20s on, 10s off × 8'}</span>`}
+        <span style="flex:1"></span><button class="iconbtn" data-act="bdmv" data-i="${i}" data-d="-1" aria-label="Move up" ${i?'':'disabled'}>↑</button><button class="iconbtn" data-act="bdmv" data-i="${i}" data-d="1" aria-label="Move down" ${i<D.items.length-1?'':'disabled'}>↓</button></div></div>`; }).join('');
+  const visOpt=[['private','Just me'],['friends','My friends'],['public','Everyone (public)']];
+  return `<button class="btn ghost sm" data-act="bdcancel" style="padding-left:0;margin-bottom:10px">← ${D.id?'Back to workout':'Community'}</button>
+  <div class="head"><div><h1>${D.id?'Edit workout':'Build a workout'}</h1><p class="sub">Pick your moves, set the format, and BellForge runs the timer, rest and voice coaching for you.</p></div></div>
+  <div class="panel stack" style="margin-bottom:14px">
+    <label class="f">Name<input type="text" id="bd-name" data-bd="name" maxlength="40" placeholder="e.g. Saturday Swing Burner" value="${esc(D.name)}"></label>
+    <label class="f">Format<select data-bdsel="fmt">${BFMTS.map(([k,n])=>`<option value="${k}" ${k===f?'selected':''}>${n}</option>`).join('')}</select><span class="small muted">${esc(BFMTS.find(x=>x[0]===f)[2])}</span></label>
+    <div class="bdopts">${opts}</div>
+  </div>
+  <div class="panel" style="margin-bottom:14px"><div class="row between"><h3>Moves <span class="small muted num">${D.items.length}/12</span></h3><button class="btn sm pri" data-act="bdpick" ${D.items.length>=12?'disabled':''}>+ Add moves</button></div>
+    ${rows?`<div class="bdlist">${rows}</div>`:`<p class="small muted" style="margin-top:8px">No moves yet. Tap <b>Add moves</b> to pick from ${EX.filter(e=>!e.mob).length} kettlebell and bodyweight moves, each with form tips.</p>`}</div>
+  <div class="panel stack" style="margin-bottom:14px">
+    <label class="f">Notes (optional)<textarea data-bd="notes" maxlength="400" rows="3" placeholder="Tips, bell weight, who it's for…">${esc(D.notes)}</textarea></label>
+    <label class="f">Who can see it<select data-bdsel="vis" ${signedIn()?'':'disabled'}>${visOpt.map(([k,n])=>`<option value="${k}" ${k===D.vis?'selected':''}>${n}</option>`).join('')}</select>${signedIn()?'<span class="small muted">Public workouts show in Discover, where anyone can try them and follow you.</span>':'<span class="small muted">Sign in to share workouts with friends or everyone.</span>'}</label>
+  </div>
+  <div class="row between" style="margin-bottom:24px"><span class="small muted" id="bdtime">${est?`About ${est.dur} min · ${LV[est.lv].name}`:''}</span><div class="row" style="gap:8px">${D.id?`<button class="btn ghost" data-act="bddel" data-id="${D.id}">Delete</button>`:''}<button class="btn pri" data-act="bdsave">Save workout</button></div></div>`;
+}
+function rerenderBuild(){ const y=window.scrollY; $('#main').innerHTML=vBuild(); mountAll($('#main')); window.scrollTo(0,y); }
+function bdTime(){ const el=$('#bdtime'); if(!el) return; const D=UI.bd; const w=D&&D.items.length?matW({...D,id:0}):null; el.textContent=w?`About ${w.dur} min · ${LV[w.lv].name}`:''; }
+const BD_GROUPS=[['','All'],['Lower body','Lower'],['Upper body','Upper'],['Core','Core'],['Full body','Full body'],['Conditioning','Cardio'],['bw','No bell']];
+function bdPicker(){ document.querySelectorAll('#bdpick').forEach(x=>x.remove()); UI.bdp=UI.bdp||{q:'',g:''}; UI.bdAdded=0;
+  const box=document.createElement('div'); box.className='celeb'; box.id='bdpick'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Add moves');
+  box.innerHTML=`<div class="celeb-card bdpcard" style="text-align:left"><div class="row between"><h2>Add moves</h2><button class="btn pri sm" data-act="bdpdone" id="bdpdone">Done</button></div>
+    <input type="search" class="search" id="bdq" placeholder="Search moves" value="${esc(UI.bdp.q)}" style="margin-top:10px;width:100%">
+    <div class="chips" style="margin-top:8px">${BD_GROUPS.map(([g,l])=>`<button class="chip" data-act="bdpg" data-g="${g}" aria-pressed="${UI.bdp.g===g}">${l}</button>`).join('')}</div>
+    <div id="bdplist" class="bdplist"></div></div>`;
+  box.addEventListener('click',e=>{ if(e.target===box) ACT.bdpdone(); }); document.body.appendChild(box); bdPickList(); }
+function bdPickList(){ const el=$('#bdplist'); if(!el) return; const q=UI.bdp.q.trim().toLowerCase(), g=UI.bdp.g; const D=UI.bd; const have=new Set(D.items.map(i=>i.ex));
+  const L=EX.filter(e=>!e.mob&&(!g||(g==='bw'?!isBell(e):e.focus===g))&&(!q||(e.name+' '+e.focus+' '+(e.prim||[]).join(' ')).toLowerCase().includes(q))).sort((a,b)=>a.lv-b.lv||a.name.localeCompare(b.name));
+  el.innerHTML=L.length?L.map(e=>`<button class="bdprow" data-act="bdadd" data-ex="${e.id}"><img src="${e.img}" alt="" loading="lazy"><span class="bdinfo"><b>${esc(e.name)}</b><span class="small muted">${LV[e.lv].name} · ${esc(e.focus)}${isBell(e)?'':' · no bell'}${e.dbl?' · 2 bells':''}</span></span><span class="chip ${have.has(e.id)?'pill-good':''}">${have.has(e.id)?'Added':'+ Add'}</span></button>`).join(''):'<p class="small muted" style="margin-top:10px">No moves match.</p>'; }
+async function saveDraft(){ const D=UI.bd; if(!D) return; D.name=(D.name||'').trim();
+  if(!D.name){ toast('Give your workout a name'); const n=$('#bd-name'); if(n) n.focus(); return; }
+  if(badText(D.name)||badText(D.notes)) return toast(BADMSG);
+  if(!D.items.length) return toast('Add at least one move');
+  const L=mywList(); let d=D.id?L.find(x=>x.id===D.id):null;
+  if(!d&&locked()&&mineCount()>=FREE_BUILDS) return paywall('build');
+  if(!d){ const id=nextMywId(); if(!id) return toast('You have the maximum number of workouts. Delete one first.'); d={id,k:uwRid(),created:iso(TODAY)}; L.push(d); }
+  Object.assign(d,{name:D.name,notes:(D.notes||'').trim(),fmt:D.fmt,rounds:D.rounds,minutes:D.minutes,rungs:D.rungs,restEx:D.restEx,restRound:D.restRound,items:D.items.map(i=>i.secs?{ex:i.ex,secs:i.secs}:{ex:i.ex,reps:i.reps}),vis:signedIn()?D.vis:'private'});
+  delete d.by; mywDirty(); save(); const wasNew=!D.id; UI.bd=null;
+  const ok=await syncMine(d); location.hash='w-'+d.id; route();
+  toast(d.vis==='private'?'Saved to My workouts':ok?(d.vis==='public'?'Saved and shared with everyone':'Saved and shared with your friends'):'Saved on this phone');
+  track('workout_built',{vis:d.vis,moves:d.items.length,isnew:wasNew});
+  if(ok&&wasNew&&d.vis!=='private') postActivity(`Created a workout: ${d.name}`,null,'created'); }
+async function syncMine(d){ if(!signedIn()||CL.noUW) return false;
+  try{
+    if(d.vis==='private'){ if(d.cid){ await sb.from('user_workouts').delete().eq('id',d.cid); d.cid=null; d.code=null; save(); } return true; }
+    const row={name:d.name,notes:d.notes||null,visibility:d.vis,data:{fmt:d.fmt,rounds:d.rounds,minutes:d.minutes,rungs:d.rungs,restEx:d.restEx,restRound:d.restRound,items:d.items}};
+    if(d.cid){ const {error}=await sb.from('user_workouts').update(row).eq('id',d.cid); if(error) throw error; }
+    else { let r=await sb.from('user_workouts').insert({...row,owner:uid()}).select('id,code').single(); if(r.error&&/duplicate|unique/i.test(r.error.message||'')) r=await sb.from('user_workouts').insert({...row,owner:uid()}).select('id,code').single(); if(r.error) throw r.error; d.cid=r.data.id; d.code=r.data.code; }
+    mywDirty(); save(); CL.cmAt=0; return true;
+  }catch(e){ toast(friendlyErr(e)); return false; } }
+async function deleteMine(id){ const L=mywList(); const i=L.findIndex(x=>x.id===id); if(i<0) return; const d=L[i];
+  if(d.by&&d.cid&&signedIn()) sb.from('workout_marks').delete().eq('workout_id',d.cid).eq('user_id',uid()).eq('kind','save').then(()=>{},()=>{});
+  if(!d.by&&d.cid&&signedIn()) await sb.from('user_workouts').delete().eq('id',d.cid);
+  L.splice(i,1); S.saved=S.saved.filter(x=>x!==id); mywDirty(); save(); UI.bd=null; CL.cmAt=0; location.hash='workouts'; UI.filters.view='mine'; route(); toast(d.by?'Removed from My workouts':'Workout deleted'); }
+
+/* Community data: Discover (public), From friends, Following */
+function peekFrom(r){ UI.peek=UI.peek||{}; UI.peekMap=UI.peekMap||{};
+  const mineCopy=mywList().find(x=>x.cid===r.id); if(mineCopy){ Object.assign(mineCopy,{done:r.done_count,saves:r.save_count}); if(mineCopy.by) Object.assign(mineCopy,{name:r.name,notes:r.notes||'',...(r.data||{})}); MYC[mineCopy.id]=null; delete MYC[mineCopy.id]; return myW(mineCopy.id); }
+  let pid=UI.peekMap[r.id]; if(!pid){ pid=9000+Object.keys(UI.peekMap).length+1; if(pid>9999) pid=9999; UI.peekMap[r.id]=pid; }
+  const w=matW({...(r.data||{}),id:pid,name:r.name,notes:r.notes,code:r.code,cid:r.id,vis:r.visibility,done:r.done_count,saves:r.save_count,by:{id:r.owner,name:r.author_name||r.author_username||'BellForge athlete',username:r.author_username||''}});
+  if(w){ if(r.owner===uid()){ w.by=null; w.mine=false; w.ownCloud=true; } UI.peek[pid]=w; } return w; }
+const UWCOLS='id,owner,code,name,notes,data,visibility,author_name,author_username,done_count,save_count,created_at';
+async function loadCommunity(force){ UI.cm=UI.cm||{tab:'pop',q:''}; const el=$('#clist'); if(!el) return;
+  if(!sb){ el.innerHTML='<p class="small muted">Community workouts need an internet connection.</p>'; return; }
+  if(CL.noUW){ el.innerHTML='<p class="small muted">Community workouts are almost ready. Check back after the next update.</p>'; return; }
+  const {tab,q}=UI.cm; const key=tab+'|'+q;
+  if(!force&&CL.cmKey===key&&Date.now()-(CL.cmAt||0)<90000&&CL.cmRows){ cmRender(); return; }
+  if((tab==='friends'||tab==='follow')&&!signedIn()){ el.innerHTML='<p class="small muted">Sign in to see workouts from friends and people you follow.</p>'; return; }
+  el.innerHTML='<p class="small muted">Loading…</p>';
+  let qb=sb.from('user_workouts').select(UWCOLS);
+  if(tab==='friends'){ if(!CL.friends.length){ CL.cmRows=[]; CL.cmKey=key; CL.cmAt=Date.now(); return cmRender('When friends share workouts, they show up here.'); } qb=qb.in('owner',CL.friends); }
+  else if(tab==='follow'){ const fl=CL.following||[]; if(!fl.length){ CL.cmRows=[]; CL.cmKey=key; CL.cmAt=Date.now(); return cmRender('Follow creators from Discover or their profile to see their new workouts here.'); } qb=qb.in('owner',fl).eq('visibility','public'); }
+  else qb=qb.eq('visibility','public');
+  if(q) qb=qb.ilike('name','%'+q.replace(/[%_,()]/g,' ')+'%');
+  qb=tab==='pop'?qb.order('done_count',{ascending:false}).order('save_count',{ascending:false}).order('created_at',{ascending:false}):qb.order('created_at',{ascending:false});
+  const {data,error}=await qb.limit(40);
+  if(error){ if(/user_workouts|schema cache|does not exist/i.test(error.message||'')){ CL.noUW=true; return loadCommunity(); } el.innerHTML=`<p class="small muted">${esc(friendlyErr(error))}</p>`; return; }
+  CL.cmRows=(data||[]).filter(r=>!isBlocked(r.owner)); CL.cmKey=key; CL.cmAt=Date.now(); cmRender(); }
+function cmRender(empty){ const el=$('#clist'); if(!el) return; const ws=(CL.cmRows||[]).map(peekFrom).filter(Boolean);
+  el.innerHTML=ws.length?ws.map(cmCard).join(''):`<div class="panel"><p class="small muted">${esc(empty||(UI.cm.q?'No workouts match that search.':'No public workouts yet. Build one and be the first.'))}</p></div>`; mountAll(el); }
+function byLine(w){ if(!w.by) return w.ownCloud?'By you':''; return `By <button class="plink" data-uid="${w.by.id}">${esc(w.by.name)}</button>${w.by.username?` <span class="muted">@${esc(w.by.username)}</span>`:''}`; }
+function cmCard(w){ return `<article class="wcard ${LV[w.lv].cls}">
+    <div class="thumb">${pic(w.items[0].ex)}</div>
+    <div><div class="code">${esc(w.code)}</div><h3>${esc(w.name)}</h3>
+      <div class="meta">${LV[w.lv].name} · ${FMT[w.fmt].name} · ${w.dur} min${w.bw?' · No bell':''}</div>
+      ${w.by||w.ownCloud?`<div class="small" style="margin-top:4px">${byLine(w)}</div>`:''}
+      <div class="moves">${w.items.map(i=>esc(EXM[i.ex].name)).join(' · ')}</div>
+      ${w.cid?`<div class="small muted num" style="margin-top:4px">${w.done} done it · ${w.saves} saved</div>`:''}</div>
+    <div class="acts"><button class="btn sm" data-act="open" data-id="${w.id}">Details</button><button class="btn sm pri" data-act="start" data-id="${w.id}">Start</button></div>
+  </article>`; }
+function vMine(){ UI.cm=UI.cm||{tab:'pop',q:''}; const L=mywList().map(d=>myW(d.id)).filter(Boolean); const mine=L.filter(w=>w.mine), saved=L.filter(w=>!w.mine);
+  const tabs=[['pop','Popular'],['new','New'],['follow','Following'],['friends','Friends']];
+  return `<div class="panel" style="margin-bottom:16px"><div class="row between"><div><h3>My workouts</h3><p class="small muted" style="margin-top:2px">${mine.length?`${mine.length} built by you`:'Build a workout from any of our moves. It runs with the full timer and coaching.'}</p></div><button class="btn pri" data-act="bdnew">+ Build a workout</button></div>
+      ${mine.length?`<div class="cards" style="margin-top:12px">${mine.map(cmCardMine).join('')}</div>`:''}
+      ${saved.length?`<h3 style="margin-top:16px">Saved from others</h3><div class="cards" style="margin-top:8px">${saved.map(cmCard).join('')}</div>`:''}
+      <form class="row" data-form="wcode" style="gap:8px;margin-top:14px;flex-wrap:nowrap"><input type="text" id="wc" maxlength="7" placeholder="Have a code? e.g. 7F3B2A" autocapitalize="characters" aria-label="Workout code" style="flex:1;min-width:0"><button class="btn" type="submit">Open</button></form></div>
+    <div class="row between" style="margin-bottom:8px;gap:8px"><h2 style="margin:0">Discover</h2><div class="seg" role="group" aria-label="Discover">${tabs.map(([k,l])=>`<button data-act="cmtab" data-t="${k}" aria-pressed="${UI.cm.tab===k}">${l}</button>`).join('')}</div></div>
+    <input type="search" class="search" id="cq" placeholder="Search community workouts" value="${esc(UI.cm.q)}" style="width:100%;margin-bottom:10px" aria-label="Search community workouts">
+    <div id="clist" class="cards"></div>`; }
+function cmCardMine(w){ const vis=w.vis==='public'?'Public':w.vis==='friends'?'Friends':'Only you'; return `<article class="wcard ${LV[w.lv].cls}">
+    <div class="thumb">${pic(w.items[0].ex)}</div>
+    <div><div class="code">${esc(w.code)} · ${vis}</div><h3>${esc(w.name)}</h3><div class="meta">${LV[w.lv].name} · ${FMT[w.fmt].name} · ${w.dur} min</div>
+      <div class="moves">${w.items.map(i=>esc(EXM[i.ex].name)).join(' · ')}</div>${w.cid?`<div class="small muted num" style="margin-top:4px">${w.done} done it · ${w.saves} saved</div>`:''}</div>
+    <div class="acts"><button class="btn sm" data-act="bdedit" data-id="${w.id}">Edit</button><button class="btn sm" data-act="wshare" data-id="${w.id}">Share</button><button class="btn sm pri" data-act="start" data-id="${w.id}">Start</button></div></article>`; }
+
+/* Workout detail additions for custom workouts */
+function customInfo(w){ return `${w.by||w.ownCloud?`<p class="small" style="margin-top:6px">${byLine(w)}${w.by&&signedIn()&&w.by.id!==uid()?` · ${followBtn(w.by.id,true)}`:''}</p>`:''}
+  ${w.notes?`<p class="muted" style="margin-top:6px;max-width:62ch;white-space:pre-line">${esc(w.notes)}</p>`:''}
+  ${w.cid?`<p class="small muted num" style="margin-top:4px">${w.done} done it · ${w.saves} saved${w.shareCode?` · code <b>${esc(w.shareCode)}</b>`:''}</p>`:''}`; }
+function customBtns(w){ if(w.mine) return `<button class="btn" data-act="bdedit" data-id="${w.id}">Edit workout</button><button class="btn" data-act="wshare" data-id="${w.id}">Share</button>`;
+  const saved=mywList().some(x=>x.id===w.id);
+  return `${w.ownCloud?'':`<button class="btn" data-act="${saved?'wunsave':'wsavec'}" data-id="${w.id}">${saved?'Saved to My workouts ✓':'Save to My workouts'}</button>`}<button class="btn" data-act="wcopy" data-id="${w.id}">Make my own version</button><button class="btn" data-act="wshare" data-id="${w.id}">Share</button>${w.by&&signedIn()?`<button class="btn ghost sm" data-act="wreport" data-id="${w.id}">Report this workout</button>`:''}`; }
+function saveCommunity(w){ const L=mywList(); if(L.some(x=>x.cid===w.cid)) return; const id=nextMywId(); if(!id) return toast('You have the maximum number of workouts. Delete one first.');
+  L.push({id,k:uwRid(),created:iso(TODAY),name:w.name,notes:w.notes,fmt:w.fmt,rounds:w.rounds,minutes:w.minutes,rungs:w.rungs,restEx:w.restEx,restRound:w.restRound,items:w.items.map(i=>({...i})),cid:w.cid,code:w.shareCode,by:w.by,vis:w.vis,done:w.done,saves:w.saves+1});
+  mywDirty(); save(); if(signedIn()&&w.cid) sb.from('workout_marks').insert({workout_id:w.cid,user_id:uid(),kind:'save'}).then(()=>{},()=>{}); CL.cmAt=0;
+  if(UI.peekMap) delete UI.peekMap[w.cid]; location.hash='w-'+id; toast('Saved to My workouts'); }
+function markDone(w){ if(!w||!w.cid||w.mine||!signedIn()||CL.noUW) return; sb.from('workout_marks').insert({workout_id:w.cid,user_id:uid(),kind:'done'}).then(()=>{},()=>{}); }
+async function openCode(raw){ const code=String(raw||'').toUpperCase().replace(/[^0-9A-F]/g,''); if(code.length!==6) return toast('Workout codes are 6 letters and numbers, like 7F3B2A');
+  if(!sb||CL.noUW) return toast('Community workouts need an internet connection');
+  const {data,error}=await sb.from('user_workouts').select(UWCOLS).eq('code',code).maybeSingle();
+  if(error) return toast(friendlyErr(error)); if(!data) return toast('No workout with that code. It may be private or deleted.');
+  const w=peekFrom(data); if(w) location.hash='w-'+w.id; }
+function shareWorkout(w){ const go=async()=>{ const code=w.shareCode||(mywList().find(x=>x.id===w.id)||{}).code;
+    const text=`Try ${w.mine?'my':'this'} kettlebell workout "${w.name}" on BellForge: ${FMT[w.fmt].name}, about ${w.dur} min, ${w.items.length} moves.${code?` Open BellForge, go to Workouts > Community and enter code ${code}.`:''}`;
+    shareText(text,'BellForge workout'); };
+  if(w.mine&&(!signedIn()||w.vis==='private')){ if(!signedIn()){ toast('Sign in to share your workouts'); return; } return wshareSheet(w); }
+  go(); }
+function wshareSheet(w){ document.querySelectorAll('#wsmodal').forEach(x=>x.remove()); const box=document.createElement('div'); box.className='celeb'; box.id='wsmodal'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Share workout');
+  box.innerHTML=`<div class="celeb-card" style="text-align:left"><h2>Share ${esc(w.name)}</h2><p class="small muted" style="margin:4px 0 12px">This workout is only on your phone. Who should be able to see it?</p>
+    <div class="stack"><button class="btn pri wide" data-act="wsvis" data-id="${w.id}" data-v="friends">My friends</button><button class="btn wide" data-act="wsvis" data-id="${w.id}" data-v="public">Everyone (shows in Discover)</button><button class="btn ghost wide" data-act="wsclose">Cancel</button></div></div>`;
+  box.addEventListener('click',e=>{ if(e.target===box) box.remove(); }); document.body.appendChild(box); }
+function followBtn(id,small){ const on=(CL.following||[]).includes(id); return `<button class="${small?'backlink':'btn'}" data-act="${on?'unfollow':'follow'}" data-id="${id}" style="${small?'font-weight:600;color:var(--accent)':''}">${on?'Following ✓':'Follow'}</button>`; }
+async function setFollow(id,on){ if(!signedIn()) return toast('Sign in to follow creators'); if(CL.noUW) return toast('Following needs the latest server update');
+  const {error}=on?await sb.from('follows').insert({follower:uid(),followee:id}):await sb.from('follows').delete().eq('follower',uid()).eq('followee',id);
+  if(error&&!/duplicate/i.test(error.message||'')) return toast(friendlyErr(error));
+  CL.following=on?[...new Set([...(CL.following||[]),id])]:(CL.following||[]).filter(x=>x!==id); CL.cmAt=0;
+  document.querySelectorAll(`[data-act=follow][data-id="${id}"],[data-act=unfollow][data-id="${id}"]`).forEach(b=>{ b.dataset.act=on?'unfollow':'follow'; b.textContent=on?'Following ✓':'Follow'; });
+  const fc=document.getElementById('pfollowers'); if(fc){ const n=Math.max(0,(+fc.dataset.n||0)+(on?1:-1)); fc.dataset.n=n; fc.textContent=n+(n===1?' follower':' followers'); }
+  toast(on?`Following ${pname(id)}`:`Unfollowed ${pname(id)}`); }
+async function profileWorkouts(id){ const el=document.getElementById('pwork'); if(!el||!sb||CL.noUW) return;
+  const [r,fc]=await Promise.all([sb.from('user_workouts').select(UWCOLS).eq('owner',id).order('done_count',{ascending:false}).limit(6), sb.rpc('follower_count',{who:id})]);
+  const n=(fc&&!fc.error)?fc.data:null; const pf=document.getElementById('pfollowers'); if(pf&&n!=null){ pf.dataset.n=n; pf.textContent=n+(n===1?' follower':' followers'); }
+  const rows=(r&&!r.error&&r.data)||[]; if(!rows.length){ el.innerHTML=''; return; }
+  el.innerHTML=`<span class="lbl">Workouts by ${esc(pname(id))}</span>${rows.map(peekFrom).filter(Boolean).map(w=>`<button class="prow2" style="width:100%;background:none;border:0;cursor:pointer;text-align:left" data-act="popen" data-id="${w.id}"><span><b>${esc(w.name)}</b><span class="small muted"> · ${FMT[w.fmt].name} · ${w.dur} min</span></span><span class="small muted num">${w.done} done</span></button>`).join('')}`; }
+
 function streak(){ const days=new Set(S.history.map(h=>h.d)); let d=new Date(TODAY); if(!days.has(iso(d))) d=addDays(d,-1); let n=0; while(days.has(iso(d))){ n++; d=addDays(d,-1);} return n; }
 function weekDays(){ const m=monday(TODAY); return [...Array(7)].map((_,i)=>addDays(m,i)); }
 function sessionsBetween(a,b){ return S.history.filter(h=>h.d>=a && h.d<=b); }
 /* Today's pick: a different collection from the last 3 days, and no repeat of the same standout move within 7 days */
-function pickPool(lv){ const noBell=S.prefs.hasBell===false; return WORKOUTS.filter(w=>w.col&&w.col!=='orig'&&w.lv===lv&&(noBell?w.bw:w.col!=='bwstr')&&(w.equip!=='Double bells'||S.prefs.pair)); }
+function pickPool(lv){ const noBell=S.prefs.hasBell===false; if(locked()&&lv>2) lv=2; return WORKOUTS.filter(w=>w.col&&w.col!=='orig'&&w.lv===lv&&(noBell?w.bw:w.col!=='bwstr')&&(w.equip!=='Double bells'||S.prefs.pair)); }
 function todaysPick(){ const lv=S.prefs.level||1, t=iso(TODAY), pool=pickPool(lv);
   const since=d=>iso(addDays(TODAY,-d)), past=S.history.filter(h=>h.d<t);
   const recCols=new Set(past.filter(h=>h.d>=since(3)).map(h=>h.col).filter(Boolean)), recStar=new Set(past.filter(h=>h.d>=since(7)).map(h=>h.star).filter(Boolean));
@@ -1313,22 +1655,25 @@ function renderNav(cur){
   $('#railnav').innerHTML=html; $('#tabbar').innerHTML=html;
 }
 function route(){
+  document.querySelectorAll('#pwmodal,#bdpick,#wsmodal,#tmodal,#chfmodal').forEach(x=>{ if(!(x.id==='pwmodal'&&UI.pwKeep)) x.remove(); });
   const h=(location.hash||'').slice(1);
   let view='today', detail=null, prog=null;
   if(/^w-\d{1,4}$/.test(h)){ view='workouts'; detail=+h.slice(2); if(!W(detail)) detail=null; }
   else if(/^p-p\d+$/.test(h) && PM[h.slice(2)]){ view='programs'; prog=PM[h.slice(2)]; }
   else if(h==='challenges') view='friends';
+  else if(h==='build') view='build';
   else if(h==='timer' || h==='settings' || VIEWS.some(v=>v[0]===h)) view=h;
   if(view!=='friends'){ UI.newChal=false; UI.contestDraft=null; UI.showAuth=false; }
   if(sb && !CL.user && !S.guest){ document.body.classList.add('setup-mode'); $('#main').innerHTML=vWelcome(); return; }
   if(!S.profile){ document.body.classList.add('setup-mode'); $('#main').innerHTML=UI.setupSignin?vSetupSignin():vSetup(); return; }
   document.body.classList.remove('setup-mode');
-  renderNav(view==='settings'?'progress':view);
+  renderNav(view==='settings'?'progress':view==='build'?'workouts':view);
   const main=$('#main');
   document.querySelectorAll('body > .bigv').forEach(x=>x.remove()); if(view!=='timer') document.body.classList.remove('tvmode','tvoff');
-  main.innerHTML = view==='today'?vToday(): view==='workouts'?(detail?vDetail(W(detail)):vWorkouts()): view==='programs'?(prog?vProgram(prog):vPrograms()): view==='timer'?vTimer(): view==='friends'?vFriends(): view==='progress'?vProgress(): view==='settings'?vSettings(): vMeals();
+  main.innerHTML = view==='today'?vToday(): view==='build'?vBuild(): view==='workouts'?(detail?vDetail(W(detail)):vWorkouts()): view==='programs'?(prog?vProgram(prog):vPrograms()): view==='timer'?vTimer(): view==='friends'?vFriends(): view==='progress'?vProgress(): view==='settings'?vSettings(): vMeals();
   { const bv=$('#bigv'); if(bv) document.body.appendChild(bv); }
   if(view==='workouts' && !detail) renderList();
+  if(view==='workouts' && !detail && UI.filters.view==='mine') loadCommunity(false);
   mountAll(main);
   if(view==='timer') updateTimerUI();
   if(view==='progress') wireCharts(main);
@@ -1376,6 +1721,7 @@ async function cloudInit(){
   try{ const {data}=await sb.auth.getSession(); const u=data&&data.session?data.session.user:null; if(!u && CL.user){ clearCloud(); rerender(); } CL.user=u; }catch(e){}
   sb.auth.onAuthStateChange((ev,session)=>{ const nu=session?session.user:null; const changed=(nu&&nu.id)!==uid(); CL.user=nu;
     if(!changed || UI.authBusy) return;
+    premIdentify();
     if(nu) setTimeout(()=>cloudLoad(true),0); else { clearCloud(); rerender(); } });
   if(CL.user) await cloudLoad(true);
 }
@@ -1389,6 +1735,7 @@ async function cloudLoad(force){
     if(CL.noDaily==null){ const t=await sb.from('challenge_members').select('daily').limit(1); CL.noDaily=!!t.error; }
     if(CL.noInv==null){ const t=await sb.from('challenge_invites').select('challenge_id').limit(1); CL.noInv=!!t.error; }
     if(CL.noBlk==null){ const t=await sb.from('blocks').select('blocked').limit(1); CL.noBlk=!!t.error; }
+    if(CL.noUW==null){ const t=await sb.from('follows').select('followee').limit(1); CL.noUW=!!t.error; }
     const PC=pcols();
     const {data:prof,error:pe}=await sb.from('profiles').select('id,username,display_name,level,created_at'+(CL.noStats?'':',avatar')+(CL.noPub?'':',is_public,bio')).eq('id',me).maybeSingle(); if(pe) throw pe;
     if(prof&&S.profile){ if(prof.avatar&&!S.profile.avatar){ S.profile.avatar=prof.avatar; save(); } else if(!prof.avatar&&S.profile.avatar&&!CL.noStats) sb.from('profiles').update({avatar:S.profile.avatar}).eq('id',me).then(()=>{}); }
@@ -1406,9 +1753,10 @@ async function cloudLoad(force){
       CL.friends=fr.filter(f=>f.status==='accepted').map(f=>f.requester===me?f.addressee:f.requester);
       CL.incoming=fr.filter(f=>f.status==='pending'&&f.addressee===me).map(f=>f.requester);
       CL.outgoing=fr.filter(f=>f.status==='pending'&&f.requester===me).map(f=>f.addressee);
-      CL.acts=aa.data||[]; CL.chals=(cc.data||[]).map(chalFromRow);
+      CL.acts=aa.data||[]; setTimeout(loadKudos,0); CL.chals=(cc.data||[]).map(chalFromRow);
       if(!CL.noInv){ const ir=await sb.from('challenge_invites').select('challenge_id,inviter,invitee,status,created_at').order('created_at',{ascending:false}).limit(200); if(!ir.error){ CL.invIn=ir.data.filter(i=>i.invitee===me); CL.invOut=ir.data.filter(i=>i.inviter===me); } }
       if(!CL.noBlk){ const br=await sb.from('blocks').select('blocked'); if(!br.error) CL.blocked=br.data.map(x=>x.blocked); }
+      if(!CL.noUW){ const fo=await sb.from('follows').select('followee').eq('follower',uid()); if(!fo.error) CL.following=fo.data.map(x=>x.followee); }
       dropBlocked();
       const miss=[...new Set([...CL.chals.flatMap(c=>[c.owner,...c.members.map(m=>m.id)]),...CL.invIn.map(i=>i.inviter)].filter(id=>!CL.people[id]))];
       if(miss.length){ const r=await sb.from('profiles').select(PC).in('id',miss); (r.data||[]).forEach(p=>CL.people[p.id]=p); }
@@ -1440,6 +1788,7 @@ async function restoreIfNeeded(){
     const add=(B.history||[]).filter(h=>!have.has(key(h))); added=add.length;
     S.history=S.history.concat(add).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);
     if(B.lib===18){ S.saved=[...new Set([...(S.saved||[]),...(B.saved||[])])]; S.enrolled=Object.assign({},B.enrolled||{},S.enrolled||{}); } // older backups point at the old library
+    { const L=mywList(), ks=new Set(L.map(x=>x.k)); (B.myw||[]).forEach(d=>{ if(!d||ks.has(d.k)) return; const id=L.some(x=>x.id===d.id)?nextMywId():d.id; if(id){ L.push({...d,id}); ks.add(d.k); } }); mywDirty(); }
     const cids=new Set(S.contests.map(c=>c.id)); S.contests=S.contests.concat((B.contests||[]).filter(c=>!cids.has(c.id)));
     if(fresh){ if(B.prefs) S.prefs=B.prefs; if(B.profile) S.profile=B.profile; if(B.invites) S.invites=B.invites; if(B.feed) S.feed=B.feed; }
   }
@@ -1480,7 +1829,7 @@ async function doAuth(mode){
       const {error:pe}=await sb.from('profiles').insert({id:CL.user.id,username:u,display_name:((S.profile&&S.profile.name)||u).slice(0,30),level:S.prefs.level||1});
       if(pe){ UI.authBusy=false; CL.profile=null; CL.loaded=true; route(); return toast(friendlyErr(pe)); }
       S.restoredFor=CL.user.id; S.lastEmail=email; S.guest=false; UI.wauth=false;
-      UI.authBusy=false; UI.authErr=''; UI.authUser=''; UI.showAuth=false; await cloudLoad(true); doBackup(); toast(`Welcome, @${u}. Your account is ready.`);
+      UI.authBusy=false; UI.authErr=''; UI.authUser=''; UI.showAuth=false; await cloudLoad(true); doBackup(); toast(`Welcome, @${u}. Your account is ready.`); track('signup');
     } else {
       const {data,error}=await sb.auth.signInWithPassword({email,password:pass}); if(error) throw error;
       CL.user=data.user; S.lastEmail=email; S.guest=false; UI.wauth=false; save(); UI.authBusy=false; UI.authErr=''; UI.showAuth=false; await cloudLoad(true); toast('Signed in');
@@ -1544,7 +1893,7 @@ function thisWeekCount(id){ const m=monday(TODAY).getTime(); return CL.acts.filt
 function lastSeen(id){ const a=CL.acts.find(a=>a.user_id===id&&a.kind==='workout'); if(!a) return 'No workouts in the last 2 weeks'; const d=Math.floor((Date.now()-new Date(a.created_at))/864e5); return 'Last workout '+(d<1?'today':d===1?'yesterday':d+' days ago'); }
 function agoTxt(t){ const s=(Date.now()-new Date(t))/1000; if(s<90) return 'just now'; if(s<3600) return Math.round(s/60)+' min ago'; if(s<86400) return Math.round(s/3600)+' h ago'; const d=Math.round(s/86400); return d===1?'yesterday':d+' days ago'; }
 const GEAR='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
-const APPV='1.0.22';
+const APPV='1.0.23';
 /* ---------- Safety: word filter, block and report (Apple 1.2 / Google UGC) ---------- */
 const BAD_S='shpx,fuvg,phag,avttre,avttn,snttbg,juber,nffubyr,cbea,ergneq,zbgures,xvxr,crqb,zbyrfg,pbpxfhpx,wvmm'.split(',').map(w=>w.replace(/[a-z]/g,c=>String.fromCharCode((c.charCodeAt(0)-84)%26+97)));
 const BAD_W=new Set('snt,sntf,qvpx,qvpxf,pbpx,pbpxf,chffl,encr,encrq,encvfg,anmv,anmvf,fcvp,puvax,gjng,fyhg,fyhgf,ovgpu,ovgpurf,xlf,uvgyre,jnax,phz,gvgf,qlxr,genaal,pbba,urvy,frk,kkk,ahqr,ahqrf'.split(',').map(w=>w.replace(/[a-z]/g,c=>String.fromCharCode((c.charCodeAt(0)-84)%26+97))));
@@ -1907,6 +2256,7 @@ function vToday(){
   return `
   <div class="head" style="flex-wrap:nowrap;align-items:flex-start"><div class="row" style="gap:12px;flex-wrap:nowrap;min-width:0"><button class="avbtn" data-act="nav" data-v="progress" aria-label="Your dashboard">${avatar(uid()||'me',52)}</button><div><h1>${greet()}, ${esc(S.profile.name)}</h1><p class="sub">${TODAY.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}<button class="lvchip" data-act="nav" data-v="progress">Level ${levelFor(totalXP()).L} · ${rankFor(levelFor(totalXP()).L)}</button></p></div></div><button class="gear" data-act="nav" data-v="settings" aria-label="Settings">${GEAR}</button></div>
   ${(()=>{ const iv=pendingInv(); return iv.length?`<div class="panel invp" style="margin-bottom:16px"><span class="lbl">Challenge invite${iv.length>1?'s':''}</span>${inviteRows(iv.slice(0,3))}</div>`:''; })()}
+  ${premTodayCard()}
   <div class="grid g2">
     <div class="stack16">
       <div class="panel">
@@ -1938,7 +2288,8 @@ function vToday(){
 function vWorkouts(){
   const F=UI.filters;
   const opt=(arr,cur)=>arr.map(([v,l])=>`<option value="${v}" ${cur===v?'selected':''}>${l}</option>`).join('');
-  const seg=`<div class="seg" role="group" aria-label="Browse"><button data-act="fview" data-m="cols" aria-pressed="${F.view==='cols'}">Collections</button><button data-act="fview" data-m="classic" aria-pressed="${F.view==='classic'}">Classics</button><button data-act="fview" data-m="mob" aria-pressed="${F.view==='mob'}">Stretch</button><button data-act="fview" data-m="all" aria-pressed="${F.view==='all'}">All</button></div>`;
+  const seg=`<div class="seg" role="group" aria-label="Browse"><button data-act="fview" data-m="cols" aria-pressed="${F.view==='cols'}">Collections</button><button data-act="fview" data-m="classic" aria-pressed="${F.view==='classic'}">Classics</button><button data-act="fview" data-m="mine" aria-pressed="${F.view==='mine'}">Community</button><button data-act="fview" data-m="mob" aria-pressed="${F.view==='mob'}">Stretch</button><button data-act="fview" data-m="all" aria-pressed="${F.view==='all'}">All</button></div>`;
+  if(F.view==='mine') return `<div class="head"><div><h1>Community</h1><p class="sub">Build your own workouts, share them with friends or everyone, and try what other people made.</p></div>${seg}</div>${vMine()}`;
   if(F.view==='cols' && !F.col){
     const cards=[...COLS.map(c=>c.k),'orig'].map(k=>{ const c=COLM[k], n=WORKOUTS.filter(w=>w.col===k).length;
       return `<button class="ccard" data-act="fcol" data-c="${k}">${pic(c.hero)}<span class="cc-b"><b>${esc(c.name)}</b><span class="small muted">${esc(c.blurb)}</span><span class="small num">${n} workouts</span></span></button>`; }).join('');
@@ -1980,7 +2331,7 @@ function filtered(){
 }
 function card(w){
   const sv=S.saved.includes(w.id);
-  const tags=[w.original?'BellForge original':'', w.equip==='Double bells'?'2 bells':w.bw&&!w.mob?'No bell':'', w.space==='crawl'?'Floor space':''].filter(Boolean);
+  const tags=[needsPremW(w)?'🔒 Premium':'',w.original?'BellForge original':'', w.equip==='Double bells'?'2 bells':w.bw&&!w.mob?'No bell':'', w.space==='crawl'?'Floor space':''].filter(Boolean);
   return `<article class="wcard ${LV[w.lv].cls}">
     <div class="thumb">${pic(w.items[0].ex)}</div>
     <div><div class="code">${w.code}</div><h3>${esc(w.name)}</h3>
@@ -1998,7 +2349,7 @@ function renderList(){
   mountAll(box);
 }
 function vDetail(w0){
-  const w=eff(w0).w, sv=S.saved.includes(w0.id), tunable=!w0.classic&&!w0.mob;
+  const w=eff(w0).w, sv=S.saved.includes(w0.id), tunable=!w0.classic&&!w0.mob, cu=!!w0.custom;
   const structure = (w.classic||w.mob)? w.score : w.fmt==='circuit'?`${w.rounds} rounds · ${restMoveSecs(w)}s between moves · ${restRoundSecs(w)}s between rounds`
     : w.fmt==='emom'?`${w.minutes} minutes, rotating through ${w.items.length} moves`
     : w.fmt==='amrap'?`${w.minutes} minutes, as many rounds as possible`
@@ -2009,10 +2360,10 @@ function vDetail(w0){
   const bells=myBells(); const curLen=UI.len[w0.id]||0; const seenD=new Set([w0.dur]); const lens=tunable?[[0,w0.dur],...[10,20,30].map(v=>[v,sized(w0,v).dur]).filter(([v,d])=>{ if(seenD.has(d)||Math.abs(d-w0.dur)<3) return false; seenD.add(d); return true; })]:[];
   const warm=mobByName('Kettlebell Warm-Up');
   return `
-  <button class="btn ghost sm" data-act="back" style="padding-left:0;margin-bottom:10px">← Workouts</button>${w.col?`<span class="chip" style="margin-left:8px">${esc(COLM[w.col].name)}</span>`:''}${w.bw&&!w.mob?'<span class="chip" style="margin-left:6px">No bell</span>':''}
+  <button class="btn ghost sm" data-act="back" style="padding-left:0;margin-bottom:10px">← ${cu?'Community':'Workouts'}</button>${cu?`<span class="chip" style="margin-left:8px">${w0.mine?'Built by you':'Community workout'}</span>`:''}${w.col?`<span class="chip" style="margin-left:8px">${esc(COLM[w.col].name)}</span>`:''}${w.bw&&!w.mob?'<span class="chip" style="margin-left:6px">No bell</span>':''}
   <div class="panel">
     <div class="dhead">
-      <div><div class="code">${w0.code}</div><h1 style="margin-top:4px">${esc(w0.name)}</h1>
+      <div><div class="code">${esc(w0.code)}</div><h1 style="margin-top:4px">${esc(w0.name)}</h1>${cu?customInfo(w0):''}
         ${w.mob||w.original?`<p class="muted" style="margin-top:6px;max-width:62ch">${esc(w.about)}</p>`:''}${w.classic?`<p style="margin-top:6px;font-weight:600">${esc(w.credit)}</p><p class="muted" style="margin-top:4px;max-width:62ch">${esc(w.about)}</p>`:w.original?'':`<p class="muted" style="margin-top:6px;max-width:62ch">${FMT[w.fmt].desc}</p>`}
         <div class="facts">
           <div><span>Level</span><b><span class="chip lvchip ${LV[w.lv].cls}" style="font-size:13px">${LV[w.lv].name}</span></b></div>
@@ -2028,11 +2379,12 @@ function vDetail(w0){
         <div style="margin-top:14px"><div class="row between" style="margin-bottom:6px"><span class="lbl">Muscles worked</span>${LEGEND}</div>${(m=>musChips(m.prim,m.sec))(workoutMuscles(w))}</div>
       </div>
       <div class="stack" style="min-width:190px">
-        <button class="btn pri" data-act="start" data-id="${w0.id}">Start session</button>
+        <button class="btn pri" data-act="start" data-id="${w0.id}">${needsPremW(w0)?'🔒 Start with Premium':'Start session'}</button>
         ${tunable&&warm?`<button class="btn" data-act="start" data-id="${warm.id}">Warm up first · ${warm.dur} min</button>`:''}
-        ${tunable?`<button class="btn" data-act="wshuf" data-id="${w0.id}">Shuffle moves</button>${UI.vary[w0.id]?`<button class="btn ghost sm" data-act="wunshuf" data-id="${w0.id}">Back to the original moves</button>`:''}`:''}
-        <button class="btn" data-act="save" data-id="${w0.id}" aria-pressed="${sv}">${sv?'Saved for offline':'Save for offline'}</button>
-        <button class="btn" data-act="challenge" data-id="${w0.id}">Challenge a friend</button>
+        ${cu?customBtns(w0):''}
+        ${tunable&&!cu?`<button class="btn" data-act="wshuf" data-id="${w0.id}">Shuffle moves</button>${UI.vary[w0.id]?`<button class="btn ghost sm" data-act="wunshuf" data-id="${w0.id}">Back to the original moves</button>`:''}`:''}
+        ${cu?'':`<button class="btn" data-act="save" data-id="${w0.id}" aria-pressed="${sv}">${sv?'Saved for offline':'Save for offline'}</button>
+        <button class="btn" data-act="challenge" data-id="${w0.id}">Challenge a friend</button>`}
         ${w.bw?'':`<a class="btn ghost sm" href="${shopUrl('kb')}" target="_blank" rel="noopener">Need a kettlebell? Shop now</a>`}
       </div>
     </div>
@@ -2109,6 +2461,7 @@ function finish(){
   const min=Math.max(1,Math.round(T.elapsed/60));
   const hw=T.wobj||(T.wid?W(T.wid):null);
   const xpBefore=totalXP(), lvBefore=levelFor(xpBefore).L;
+  try{ markDone(hw); track('workout_done',{min,custom:!!(hw&&hw.custom)}); track('first_finish',{min}); }catch(e){}
   S.history.push({d:iso(TODAY),id:T.wid||0,min,name:T.title,lv:hw?hw.lv:0,fmt:hw?hw.fmt:'custom',bw:!!(hw&&hw.bw),moves:hw?[...new Set(hw.items.map(i=>i.ex))]:[T.steps[0]&&T.steps[0].ex].filter(Boolean),col:hw&&hw.col||null,star:hw&&hw.star||null,secs:Math.round(T.elapsed),rounds:T.rounds||0});
   if(T.prog && S.enrolled[T.prog.pid] && !S.enrolled[T.prog.pid].done.includes(T.prog.k)) S.enrolled[T.prog.pid].done.push(T.prog.k);
   else if(!T.prog && T.wid) Object.keys(S.enrolled||{}).forEach(pid=>{ const p=PM[pid], k=p?nextSlot(p):-1; if(k>=0&&p.sched[k]===T.wid){ S.enrolled[pid].done.push(k); T.prog={pid,k}; } });
@@ -2149,7 +2502,7 @@ function vTimer(){
     </div>`;
   }
   const hasRest=T.steps.some(x=>x.k==='rest'), canSet=T.wobj&&!T.wobj.mob&&T.wobj.fmt!=='classic'&&T.wobj.fmt!=='tabata'&&hasRest;
-  return `<div class="head thead"><div><h1>${esc(T.title)}</h1><p class="sub">${T.wid?W(T.wid).code+' · ':''}about ${Math.round((T.steps.reduce((a,s)=>a+s.secs,0))/60)} min${canSet?` · rest ${restMoveSecs(T.wobj)}s between moves <button class="backlink" data-act="nav" data-v="settings" style="text-decoration:underline">change</button>`:''}</p></div>
+  return `<div class="head thead"><div><h1>${esc(T.title)}</h1><p class="sub">${T.wid&&W(T.wid)?esc(W(T.wid).code)+' · ':''}about ${Math.round((T.steps.reduce((a,s)=>a+s.secs,0))/60)} min${canSet?` · rest ${restMoveSecs(T.wobj)}s between moves <button class="backlink" data-act="nav" data-v="settings" style="text-decoration:underline">change</button>`:''}</p></div>
     <div class="row" style="gap:6px"><button class="btn sm" data-act="ttv">TV mode</button><button class="btn sm" data-act="tclear">Close</button></div></div>
   <div class="bigv" id="bigv" data-ph="ready">
     <div class="bv-top"><span class="bv-phase" id="bvphase">Get ready</span><span class="bv-round num" id="bvround"></span><span style="flex:1"></span><button class="bv-btn" data-act="tvhelp">Show on a TV</button><button class="bv-btn" data-act="ttv">Exit</button></div>
@@ -2323,7 +2676,7 @@ function challengeCard(c){
     <p class="small muted" style="margin:2px 0 6px">${esc(metricName(c))}${c.stake?` · ${esc(c.stake)}`:''}</p>
     ${c.cloud?raceChart(c)+board+(()=>{ const inv=CL.invOut.filter(v=>v.challenge_id===c.id&&v.status==='pending'&&!c.members.some(m=>m.id===v.invitee)); return inv.length?`<p class="small muted" style="margin-top:8px">Invited: ${inv.map(v=>esc(pname(v.invitee))).join(', ')}</p>`:''; })():(c.target?`<div class="row between small"><b class="num">${sc} / ${c.target}${unit(c)?' '+unit(c):''}</b><span class="muted">${sc>=c.target?'Goal hit':Math.round(sc/c.target*100)+'%'}</span></div><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,sc/c.target*100)}%"></i></div>`
       :`<div class="row between small"><span>Your score</span><b class="num">${sc}${unit(c)?' '+unit(c):''}</b></div><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,cd.el/cd.len*100)}%"></i></div>`)}
-    <div class="row between" style="margin-top:12px">${c.cloud&&!ended?`<button class="btn sm" data-act="cinvite" data-id="${c.id}">Invite friends</button>`:'<span></span>'}${c.cloud?`<button class="backlink" data-act="cleave" data-id="${c.id}">${c.owner===uid()&&c.members.every(m=>m.id===uid())?'Delete':'Leave'}</button>`:`<button class="backlink" data-act="cquit" data-id="${c.id}">Remove</button>`}</div>
+    <div class="row between" style="margin-top:12px">${c.cloud&&!ended?`<span class="row" style="gap:6px"><button class="btn sm" data-act="cinvite" data-id="${c.id}">Invite friends</button>${c.members.length>1&&c.joined?`<button class="btn sm" data-act="taunt" data-id="${c.id}">Taunt</button>`:''}</span>`:'<span></span>'}${c.cloud?`<button class="backlink" data-act="cleave" data-id="${c.id}">${c.owner===uid()&&c.members.every(m=>m.id===uid())?'Delete':'Leave'}</button>`:`<button class="backlink" data-act="cquit" data-id="${c.id}">Remove</button>`}</div>
   </div>`;
 }
 function newChallengePanel(){
@@ -2371,7 +2724,7 @@ function vFriends(){
       : `<div class="panel slim" style="margin-bottom:16px"><p class="muted">${CL.offline?"You're offline. Your friends will appear when you reconnect.":'Signing you in…'}</p>${CL.offline?'<button class="btn sm" data-act="refresh">Retry</button>':''}</div>`;
   }
   const reqs = on&&CL.incoming.length ? `<div class="panel" style="margin-bottom:16px"><span class="lbl">Friend requests</span>${CL.incoming.map(id=>`<div class="rowitem">${avatar(id)}<div class="who"><b>${esc(pname(id))}</b><span class="handle">${esc(phandle(id))}</span></div><button class="btn pri sm" data-act="faccept" data-id="${id}">Accept</button><button class="btn ghost sm" data-act="fdecline" data-id="${id}" aria-label="Decline">✕</button></div>`).join('')}</div>` : '';
-  const feed=CL.acts.slice(0,15).map(a=>`<div class="rowitem"><div class="who"><span><b style="display:inline">${esc(pname(a.user_id))}</b> <span class="handle">${a.user_id===uid()?'':esc(phandle(a.user_id))}</span> ${esc(a.title.replace(/^(Finished|Started|Joined|Earned|Reached|Completed|Opened)/,m=>m.toLowerCase()))}${a.minutes?` · ${a.minutes} min`:''}</span></div><span class="small muted" style="white-space:nowrap">${agoTxt(a.created_at)}</span></div>`).join('');
+  const feed=CL.acts.slice(0,15).map(a=>`<div class="rowitem"><div class="who"><span><b style="display:inline">${esc(pname(a.user_id))}</b> <span class="handle">${a.user_id===uid()?'':esc(phandle(a.user_id))}</span> ${esc(a.title.replace(/^(Finished|Started|Joined|Earned|Reached|Completed|Opened|Taunted|Created)/,m=>m.toLowerCase()))}${a.minutes?` · ${a.minutes} min`:''}</span>${kudosBar(a)}</div><span class="small muted" style="white-space:nowrap">${agoTxt(a.created_at)}</span></div>`).join('');
   return `
   <div class="head"><div><h1>Friends</h1><p class="sub">${sub}</p></div>${on&&CL.friends.length?`<div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn pri" data-act="chalf">Challenge</button><button class="btn" data-act="invite">Invite</button></div>`:`<button class="btn pri" data-act="invite">Invite friends</button>`}</div>
   ${on&&CL.offline?`<p class="small muted" style="margin:-6px 0 12px">Offline. Showing your last update.</p>`:''}
@@ -2438,6 +2791,7 @@ function vSettings(){ const P=S.profile;
   return `<div class="head"><div><button class="backlink" data-act="nav" data-v="progress" style="margin-bottom:4px">‹ Dashboard</button><h1>Settings</h1><p class="sub">Your profile, bells, timer and app colors.</p></div></div>
   <div class="panel row" style="gap:16px;margin-bottom:16px;flex-wrap:nowrap"><button class="avbtn" data-act="avpick" aria-label="Change your avatar">${avatar('me',64)}</button><div style="min-width:0"><b style="font-size:18px">${esc(P.name)}</b><div class="small muted">${signedIn()&&CL.profile?'@'+esc(CL.profile.username)+' · ':''}Tap your picture to change it. Edit your name below.</div></div></div>
   ${accountPanel()}
+  ${premPanel()}
   ${blockedPanel()}
   ${signedIn()&&!CL.noPub&&CL.profile?`<form class="panel stack" data-form="pubprof" style="margin-bottom:16px">
     <div class="row between"><h3>Public profile</h3><button type="button" class="btn sm" data-act="prof" data-id="${uid()}">View my profile</button></div>
@@ -2542,7 +2896,7 @@ function nextSlot(p){ const e=S.enrolled[p.id]; if(!e) return 0; for(let k=0;k<p
 function vPrograms(){
   const pcard=p=>{ const e=S.enrolled[p.id]; const pct=e?Math.round(e.done.length/p.n*100):0;
     return `<article class="panel pcard">${pic(p.hero)}
-      <div class="row" style="gap:6px">${p.step?`<span class="chip pill-good">Step ${p.step} of 4</span>`:''}${lvChips(p.lv)}<span class="chip">${p.weeks} weeks · ${p.per}× / week</span></div>
+      <div class="row" style="gap:6px">${needsPremP(p)&&!S.enrolled[p.id]?'<span class="chip">🔒 Premium</span>':''}${p.step?`<span class="chip pill-good">Step ${p.step} of 4</span>`:''}${lvChips(p.lv)}<span class="chip">${p.weeks} weeks · ${p.per}× / week</span></div>
       <h2>${esc(p.name)}</h2><p class="small">${esc(p.desc)}</p>
       ${e?`<div><div class="bar"><i style="width:${pct}%"></i></div><p class="small muted" style="margin-top:4px">${e.done.length} of ${p.n} sessions done</p></div>`:''}
       <div class="row"><button class="btn sm" data-act="nav" data-v="p-${p.id}">View plan</button>${e?`<button class="btn sm pri" data-act="pnext" data-p="${p.id}">Next session</button>`:`<button class="btn sm pri" data-act="penroll" data-p="${p.id}">Start program</button>`}</div>
@@ -2618,20 +2972,21 @@ async function profileSheet(id){
     <div style="display:flex;justify-content:flex-end"><button class="btn ghost sm" data-act="pclose" aria-label="Close">✕</button></div>
     <div class="pav">${avatar(me?'me':id,96)}</div>
     <h2 style="margin-top:8px">${esc(name)}</h2>
-    <div class="small muted">@${esc(p.username||'')} · <span style="color:var(--accent);font-weight:600">Level ${st.L} · ${esc(rankFor(st.L))}</span></div>
+    <div class="small muted">@${esc(p.username||'')} · <span style="color:var(--accent);font-weight:600">Level ${st.L} · ${esc(rankFor(st.L))}</span>${CL.noUW?'':` · <span id="pfollowers" data-n="0">followers</span>`}</div>
     ${p.bio?`<p style="margin:10px 0 0">${esc(p.bio)}</p>`:''}
     <div class="row" style="justify-content:center;gap:6px;margin-top:8px">${p.is_public?'<span class="chip">Public profile</span>':'<span class="chip">Private profile</span>'}${fr?'<span class="chip pill-good">Friends</span>':''}</div>
     ${open?`<div class="pstats num"><div><b>${st.xp.toLocaleString()}</b><span>total XP</span></div><div><b>${st.xpw.toLocaleString()}</b><span>XP this week</span></div><div><b>${st.streak}</b><span>day streak</span></div><div><b>${st.wk}</b><span>workouts</span></div></div>
       <div id="precent" class="precent"><span class="lbl">Recent workouts</span><div class="small muted" style="margin-top:6px">Loading…</div></div>`
       :`<p class="small muted" style="margin-top:12px">${esc(name)} keeps their profile private. Add them as a friend to see their progress and challenge them.</p>`}
     <div class="row" style="justify-content:center;gap:8px;margin-top:14px;flex-wrap:wrap">
-      ${me?`<button class="btn pri" data-act="nav" data-v="settings">Edit profile</button>`:fr?`<button class="btn pri" data-act="chalf" data-id="${id}">Challenge ${esc(name.split(' ')[0])}</button>`:relBtn(id)}
+      ${me?`<button class="btn pri" data-act="nav" data-v="settings">Edit profile</button>`:fr?`<button class="btn pri" data-act="chalf" data-id="${id}">Challenge ${esc(name.split(' ')[0])}</button>`:relBtn(id)}${me||CL.noUW?'':followBtn(id)}
       <button class="btn ghost" data-act="pclose">Close</button></div>
     <div id="pchals"></div>
+    <div id="pwork" class="precent"></div>
     ${me?'':`<div class="pmod" id="pmod"><button class="backlink" data-act="preport" data-id="${id}">Report</button><button class="backlink" data-act="pblock" data-id="${id}">Block</button></div>`}
   </div>`;
   box.addEventListener('click',e=>{ if(e.target===box) box.remove(); });
-  document.body.appendChild(box);
+  document.body.appendChild(box); profileWorkouts(id);
   if(open){ const {data}=await sb.from('activities').select('title,minutes,created_at,kind').eq('user_id',id).eq('kind','workout').like('title','Finished %').order('created_at',{ascending:false}).limit(5);
     const el=document.getElementById('precent'); if(el) el.innerHTML=`<span class="lbl">Recent workouts</span>${(data&&data.length)?data.map(a=>`<div class="prow2"><span>${esc(a.title.replace(/^Finished /,''))}</span><span class="small muted">${a.minutes?a.minutes+' min · ':''}${ago(a.created_at)}</span></div>`).join(''):'<div class="small muted" style="margin-top:6px">No workouts shared yet.</div>'}`; }
 }
@@ -2730,7 +3085,7 @@ function mealList(){
 }
 function vMeals(){
   if(!RX){ loadRecipes().then(()=>{ if((location.hash||'').slice(1)==='meals') route(); }); return `<div class="head"><div><h1>Meal plan</h1><p class="sub">Loading recipes…</p></div></div>`; }
-  const m=S.meal; if(!m.plan || !m.plan[0] || m.plan[0].length!==SLOTS[m.mpd].length || m.plan.some(d=>d.some(id=>id&&!RXM[id]))) { genPlan(); save(); }
+  const lockM=locked(); const m=S.meal; if(!m.plan || !m.plan[0] || m.plan[0].length!==SLOTS[m.mpd].length || m.plan.some(d=>d.some(id=>id&&!RXM[id]))) { genPlan(); save(); }
   const t=targets(); const pf=portionFactor(); const tots=planDayTotals(pf); const slots=SLOTS[m.mpd];
   const opt=(arr,cur)=>arr.map(([v,l])=>`<option value="${v}" ${String(cur)===String(v)?'selected':''}>${l}</option>`).join('');
   const gl=groceryList(); const f=UI.mf||(UI.mf={q:'',s:'all',tag:'',mine:true,limit:24});
@@ -2777,14 +3132,15 @@ function vMeals(){
     <div class="plan" style="--n:${slots.length}">
       <div class="prow hdr"><span></span>${slots.map(s=>`<span class="phead">${s}</span>`).join('')}<span class="phead">Day total</span></div>
       ${m.plan.map((day,d)=>{ const tt=tots[d]; const diff=tt.kcal-t.kcal; const cls=Math.abs(diff)<=t.kcal*0.1?'pill-good':'pill-warn';
-        return `<div class="prow"><span class="day">${DAYS[d]}</span>${day.map((id,si)=>{ const x=RXM[id]; const lo=isLeftover(d,si);
+        return `<div class="prow${lockM&&d>0?' blurrow':''}" ${lockM&&d>0?'aria-hidden="true"':''}><span class="day">${DAYS[d]}</span>${day.map((id,si)=>{ const x=RXM[id]; const lo=isLeftover(d,si);
           return x?`<div class="meal"><button class="mopen" data-act="mopen" data-id="${x.id}" data-d="${d}" data-s="${si}"><span class="slot">${slots[si]}${lo?' · leftovers':''}</span><b>${esc(x.name||x.n)}</b><span class="mac num">${Math.round(x.k*pf)} kcal · ${Math.round(x.p*pf)}g protein · ${x.t} min</span></button>${lo?'':`<button class="mswap" data-act="mswap" data-d="${d}" data-s="${si}" aria-label="Swap ${slots[si]} on ${DAYS[d]}" title="Swap">↻</button>`}</div>`
             :`<div class="meal"><span class="slot">${slots[si]}</span><span class="muted small">No recipes match your filters</span></div>`; }).join('')}
           <div class="dtot num"><b class="${cls}">${Math.round(tt.kcal).toLocaleString()} kcal</b><span class="muted">${Math.round(tt.p)}g P · ${Math.round(tt.c)}g C · ${Math.round(tt.f)}g F</span></div></div>`; }).join('')}
     </div>
   </div>
+  ${lockM?`<div class="lockcta" style="margin:-6px 0 16px"><span>🔒 <b>Tuesday to Sunday and your grocery list</b> come with Premium.</span><button class="btn sm pri" data-act="paywall" data-why="meals">Try 7 days free</button></div>`:''}
   <div class="grid g2" style="margin-bottom:16px">
-    <div class="panel stack">
+    <div class="panel stack${lockM?' plock':''}">${lockM?'<div class="lockov"><button class="btn pri" data-act="paywall" data-why="meals">🔒 Unlock the grocery list</button></div>':''}
       <div class="row between"><span class="lbl">4 · Grocery list for the week</span><span class="small muted">${gotN}/${allN} in the cart</span></div>
       <div class="glist">${AISLES.filter(a=>gl.groups[a]).map(a=>`<div><div class="gaisle">${a}</div>${gl.groups[a].map(x=>`<label class="gitem"><input type="checkbox" data-gk="${x.k}" ${m.got&&m.got[x.k]?'checked':''}><span>${esc(x.txt)}</span></label>`).join('')}</div>`).join('')}</div>
       ${gl.pantry.length?`<details><summary class="small">Pantry check (${gl.pantry.length} staples you probably have)</summary><p class="small muted" style="margin-top:6px">${esc(gl.pantry.join(', '))}</p></details>`:''}
@@ -2841,7 +3197,7 @@ async function shareText(text,title,onDone){
 const ACT={
   nav:b=>{ location.hash=b.dataset.v; },
   open:b=>{ location.hash='w-'+b.dataset.id; },
-  back:()=>{ const m=location.hash.match(/^#w-(\d+)/); const w=m&&W(+m[1]); if(w){ if(w.classic) UI.filters.view='classic'; else if(w.mob) UI.filters.view='mob'; else if(UI.filters.view!=='all'){ UI.filters.view='cols'; UI.filters.col=w.col; } } location.hash='workouts'; },
+  back:()=>{ const m=location.hash.match(/^#w-(\d+)/); const w=m&&W(+m[1]); if(w&&w.custom){ UI.filters.view='mine'; location.hash='workouts'; return; } if(w){ if(w.classic) UI.filters.view='classic'; else if(w.mob) UI.filters.view='mob'; else if(UI.filters.view!=='all'){ UI.filters.view='cols'; UI.filters.col=w.col; } } location.hash='workouts'; },
   lvpref:b=>{ S.prefs.level=+b.dataset.l; save(); route(); },
   flv:b=>{ UI.filters.lv=+b.dataset.l; UI.filters.limit=24; document.querySelectorAll('[data-act="flv"]').forEach(x=>x.setAttribute('aria-pressed',x===b)); renderList(); },
   fsaved:b=>{ UI.filters.saved=!UI.filters.saved; b.setAttribute('aria-pressed',UI.filters.saved); renderList(); },
@@ -2870,7 +3226,7 @@ const ACT={
   save:b=>{ const id=+b.dataset.id; const i=S.saved.indexOf(id); if(i>=0){ S.saved.splice(i,1); toast('Removed from offline library'); } else { S.saved.push(id); toast('Saved. Available offline in the app.'); } save();
     const on=S.saved.includes(id); b.setAttribute('aria-pressed',on); b.textContent= b.closest('.wcard')?(on?'Saved':'Save offline'):(on?'Saved for offline':'Save for offline');
     const fb=document.querySelector('[data-act="fsaved"]'); if(fb) fb.textContent=`Saved offline (${S.saved.length})`; },
-  start:b=>{ startW(W(+b.dataset.id)); if(location.hash==='#timer') route(); else location.hash='timer'; },
+  start:b=>{ const w0=W(+b.dataset.id); if(needsPremW(w0)) return paywall('workout'); startW(w0); if(location.hash==='#timer') route(); else location.hash='timer'; },
   challenge:b=>{ const w=W(+b.dataset.id); UI.contestDraft={name:(w.name+' Showdown').slice(0,40),metric:'workout',days:7,wid:w.id,stake:''}; location.hash='friends'; },
   ttoggle:()=>{ if(T.done){ ACT.tclear(); if(location.hash!=='#today') location.hash='today'; else route(); return; } if(T.running){ stopTimer(); keepAwake(false); } else startTimer(); updateTimerUI(); },
   tplus:()=>{ const st=T.steps[T.i]; if(!st||st.k!=='rest') return; st.secs+=15; T.left+=15; updateTimerUI(); renderSteps(); },
@@ -2891,6 +3247,42 @@ const ACT={
   pchalpick:b=>{ const id=b.dataset.id; const mine=CL.chals.filter(c=>c.joined&&contestDays(c).left>0&&!c.members.some(m=>m.id===id)); const el=$('#pchals'); if(!el) return;
     el.innerHTML=`<div class="stack" style="margin-top:12px;text-align:left"><span class="lbl">Pick a challenge</span>${mine.map(c=>`<button class="btn wide" data-act="pinv" data-c="${c.id}" data-id="${id}">${esc(c.name)} · ${contestDays(c).left} days left</button>`).join('')}</div>`; },
   pinv:async b=>{ b.disabled=true; try{ await sendInvites(b.dataset.c,[b.dataset.id]); document.querySelectorAll('#pmodal').forEach(x=>x.remove()); toast(`Invite sent to ${pname(b.dataset.id)}`); route(); }catch(e){ b.disabled=false; toast(friendlyErr(e)); } },
+  bdnew:()=>{ if(locked()&&mineCount()>=FREE_BUILDS) return paywall('build'); UI.bd=newDraft(); location.hash='build'; },
+  bdedit:b=>{ const w=W(+b.dataset.id); if(!w) return; UI.bd=draftFrom(w); if(location.hash==='#build') route(); else location.hash='build'; },
+  bdcancel:()=>{ const D=UI.bd; UI.bd=null; if(D&&D.id) location.hash='w-'+D.id; else { UI.filters.view='mine'; location.hash='workouts'; } },
+  bdpick:()=>bdPicker(),
+  bdpg:b=>{ UI.bdp.g=b.dataset.g; document.querySelectorAll('#bdpick [data-act=bdpg]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===UI.bdp.g)); bdPickList(); },
+  bdadd:b=>{ const D=UI.bd; if(!D) return; const ex=b.dataset.ex; const i=D.items.findIndex(x=>x.ex===ex);
+    if(i>=0){ D.items.splice(i,1); } else { if(D.items.length>=12) return toast('12 moves is the most for one workout'); D.items.push({ex,...exAmtDefault(ex)}); }
+    bdPickList(); const d=$('#bdpdone'); if(d) d.textContent=`Done · ${D.items.length} move${D.items.length===1?'':'s'}`; },
+  bdpdone:()=>{ document.querySelectorAll('#bdpick').forEach(x=>x.remove()); rerenderBuild(); },
+  bdrm:b=>{ UI.bd.items.splice(+b.dataset.i,1); rerenderBuild(); },
+  bdmv:b=>{ const L=UI.bd.items, i=+b.dataset.i, j=i+(+b.dataset.d); if(j<0||j>=L.length) return; [L[i],L[j]]=[L[j],L[i]]; rerenderBuild(); },
+  bdsave:b=>{ b.disabled=true; saveDraft().finally(()=>{ b.disabled=false; }); },
+  bddel:b=>{ if(b.dataset.sure!=='1'){ b.dataset.sure='1'; b.textContent='Tap again to delete'; b.style.color='var(--bad)'; return; } deleteMine(+b.dataset.id); },
+  cmtab:b=>{ UI.cm.tab=b.dataset.t; document.querySelectorAll('[data-act=cmtab]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.t===UI.cm.tab)); loadCommunity(true); },
+  wshare:b=>{ const w=W(+b.dataset.id); if(w) shareWorkout(w); },
+  wsvis:async b=>{ const w=W(+b.dataset.id); const d=mywList().find(x=>x.id===+b.dataset.id); document.querySelectorAll('#wsmodal').forEach(x=>x.remove()); if(!d) return; d.vis=b.dataset.v; mywDirty(); save(); const ok=await syncMine(d); if(ok){ postActivity(`Created a workout: ${d.name}`,null,'created'); route(); shareWorkout(myW(d.id)); } },
+  wsclose:()=>document.querySelectorAll('#wsmodal').forEach(x=>x.remove()),
+  wsavec:b=>{ const w=W(+b.dataset.id); if(w) saveCommunity(w); },
+  wunsave:b=>deleteMine(+b.dataset.id),
+  wcopy:b=>{ const w=W(+b.dataset.id); if(!w) return; if(locked()&&mineCount()>=FREE_BUILDS) return paywall('build'); UI.bd=draftFrom(w); location.hash='build'; },
+  wreport:b=>{ const w=W(+b.dataset.id); if(!w||!w.by) return; reportSheet(w.by.id); setTimeout(()=>{ const d=$('#rd'); if(d) d.value=`About the workout "${w.name}" (code ${w.shareCode||''}): `; },50); },
+  follow:b=>setFollow(b.dataset.id,true),
+  unfollow:b=>setFollow(b.dataset.id,false),
+  popen:b=>{ document.querySelectorAll('#pmodal').forEach(x=>x.remove()); location.hash='w-'+b.dataset.id; },
+  paywall:b=>paywall(b.dataset.why),
+  premhide:()=>{ S.premHide=Date.now()+7*864e5; save(); route(); },
+  pwdone:()=>{ UI.pwKeep=false; document.querySelectorAll('#pwmodal').forEach(x=>x.remove()); route(); },
+  trrem:async b=>{ b.disabled=true; const ok=await trialReminder(true); UI.pwKeep=false; document.querySelectorAll('#pwmodal').forEach(x=>x.remove()); if(ok) toast('Reminder set for '+new Date(S.trialRem).toLocaleDateString(undefined,{month:'short',day:'numeric'})); route(); },
+  pwclose:()=>{ UI.pwKeep=false; document.querySelectorAll('#pwmodal').forEach(x=>x.remove()); },
+  pwsel:b=>{ UI.pwSel=+b.dataset.k; pwRender(); },
+  pwbuy:b=>pwBuy(b),
+  pwrestore:()=>premRestore(),
+  kudo:b=>giveKudo(+b.dataset.id,b.dataset.k),
+  taunt:b=>tauntSheet(b.dataset.id),
+  tsend:b=>sendTaunt(b.dataset.c,+b.dataset.i),
+  tclose2:()=>document.querySelectorAll('#tmodal').forEach(x=>x.remove()),
   chalf:b=>challengeFriend(b.dataset.id||''),
   chfclose:()=>document.querySelectorAll('#chfmodal').forEach(x=>x.remove()),
   celebchal:b=>{ document.querySelectorAll('.celeb').forEach(x=>x.remove()); const w=W(+b.dataset.id); if(!w) return; UI.contestDraft={name:(w.name+' Showdown').slice(0,40),metric:'workout',days:7,wid:w.id,stake:''}; UI.chalFor=null; location.hash='friends'; },
@@ -2947,7 +3339,7 @@ const ACT={
   tcat:b=>{ const y=window.scrollY; UI.tcat=b.dataset.c; route(); window.scrollTo(0,y); },
   tpl:b=>{ const t=TEMPLATES[+b.dataset.i]; UI.contestDraft={...t,tpl:true,wid:t.wid==='pick'?todaysPick().id:t.wid,stake:''}; UI.newChal=true; route(); },
   tplclear:()=>{ UI.contestDraft=null; route(); },
-  penroll:b=>{ S.enrolled[b.dataset.p]={start:iso(TODAY),done:[]}; save(); location.hash='p-'+b.dataset.p; if(location.hash==='#p-'+b.dataset.p) route(); toast('Program started. Your first session is ready.'); },
+  penroll:b=>{ if(needsPremP(PM[b.dataset.p])) return paywall('program'); S.enrolled[b.dataset.p]={start:iso(TODAY),done:[]}; save(); location.hash='p-'+b.dataset.p; if(location.hash==='#p-'+b.dataset.p) route(); toast('Program started. Your first session is ready.'); },
   pquit:b=>{ delete S.enrolled[b.dataset.p]; save(); route(); },
   pstart:b=>{ const p=PM[b.dataset.p], k=+b.dataset.k; startW(W(p.sched[k]),{pid:p.id,k}); location.hash='timer'; },
   pnext:b=>{ const p=PM[b.dataset.p]; const k=nextSlot(p); if(k<0){ location.hash='p-'+p.id; return; } startW(W(p.sched[k]),{pid:p.id,k}); location.hash='timer'; },
@@ -2973,9 +3365,17 @@ const ACT={
 document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="http"]'); const Cap=window.Capacitor;
   if(a && Cap && Cap.isNativePlatform && Cap.isNativePlatform()){ e.preventDefault(); const Br=Cap.Plugins&&Cap.Plugins.Browser; if(Br) Br.open({url:a.href}); else window.open(a.href,'_system'); return; } },true);
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b) return; const f=ACT[b.dataset.act]; if(f){ e.preventDefault(); f(b,e); } });
+let cqTimer=null;
+document.addEventListener('input',e=>{ const t=e.target;
+  if(t.dataset.bd&&UI.bd){ const k=t.dataset.bd; UI.bd[k]=(k==='name'||k==='notes')?t.value:clampN(t.value,0,300,UI.bd[k]); bdTime(); return; }
+  if(t.dataset.bdi!=null&&UI.bd){ const it=UI.bd.items[+t.dataset.bdi]; if(!it) return; const v=clampN(t.value,1,600,it.secs||it.reps); if(it.secs) it.secs=v; else it.reps=v; bdTime(); return; }
+  if(t.id==='bdq'){ UI.bdp.q=t.value; bdPickList(); return; }
+  if(t.id==='cq'){ UI.cm.q=t.value.trim(); clearTimeout(cqTimer); cqTimer=setTimeout(()=>loadCommunity(true),350); return; } });
 document.addEventListener('input',e=>{ if(e.target.id==='mq'){ UI.mf.q=e.target.value; UI.mf.limit=24; $('#mlist').innerHTML=mealList(); return; } if(e.target.id==='wq'){ UI.filters.q=e.target.value; UI.filters.limit=24; renderList(); } });
 document.addEventListener('change',e=>{
   const t=e.target;
+  if(t.dataset.bdsel&&UI.bd){ const k=t.dataset.bdsel; if(k==='rungs') UI.bd.rungs=LADDERS[+t.value].slice(); else UI.bd[k]=t.value; if(k==='fmt') rerenderBuild(); else bdTime(); return; }
+  if(t.dataset.bdu!=null&&UI.bd){ const it=UI.bd.items[+t.dataset.bdu]; if(!it) return; const v=it.secs||it.reps; if(t.value==='secs'){ delete it.reps; it.secs=Math.max(10,v); } else { delete it.secs; it.reps=Math.min(50,v); } rerenderBuild(); return; }
   if(t.dataset.pref){ S.prefs[t.dataset.pref]=t.checked; save(); route(); toast(t.checked?'Pull-ups unlocked':'Pull-ups will be swapped for table rows'); return; }
   if(t.dataset.ch==='goal'){ S.prefs.goal=+t.value; save(); route(); return; }
   if(t.dataset.ch==='pair'){ S.prefs.pair=t.checked; save(); return; }
@@ -3004,20 +3404,22 @@ document.addEventListener('submit',e=>{
       if(tg>0) c.target=tg; if(metric==='workout' && D.wid) c.wid=D.wid; }
     S.feed.unshift({t:Date.now(),txt:`You started ${name}`}); UI.contestDraft=null; UI.newChal=false; UI.lastInvite=null;
     if(signedIn()){ createCloudChallenge(c).then(()=>{ save(); route(); const nc=CL.chals[0];
-        const cf=UI.chalFor; UI.chalFor=null;
+        track('challenge_create',{metric:nc&&nc.metric||'',invited:!!UI.chalFor}); const cf=UI.chalFor; UI.chalFor=null;
         if(cf&&nc&&!CL.noInv){ sendInvites(nc.id,[cf]).then(()=>{ toast(`Challenge sent to ${pname(cf)}`); postActivity(`Challenged ${pname(cf)} to ${nc.name}`,null,'challenge'); route(); }).catch(err=>toast(friendlyErr(err))); }
         else if(CL.friends.length&&!CL.noInv&&nc){ toast('Challenge started. Pick friends to invite.'); setTimeout(()=>invitePicker(nc.id),350); } else toast('Challenge started. Your friends can join it now.');
         setTimeout(()=>celebrate(checkBadges()),1600); }).catch(err=>{ S.contests.unshift(c); save(); route(); toast(friendlyErr(err)+' Saved on this phone instead.'); }); return; }
     S.contests.unshift(c); save(); route(); toast('Challenge started. Create an account so friends can join you.'); setTimeout(()=>celebrate(checkBadges()),1600); }
   if(f==='auth'){ doAuth(e.target.dataset.mode); return; }
   if(f==='report'){ sendReport(e.target); return; }
+  if(f==='wcode'){ openCode($('#wc').value); return; }
   if(f==='pubprof'){ if(badText($('#pp-bio').value)) return toast(BADMSG); setPublic($('#pp-on').checked,$('#pp-bio').value.trim()); return; }
   if(f==='addfriend'){ const v=$('#af').value; UI.addFriend=v; addFriend(v); return; }
   if(f==='username'){ const u=$('#un').value.trim().replace(/^@/,'').toLowerCase(); if(!/^[a-z0-9_]{3,20}$/.test(u)){ toast('Usernames are 3–20 characters: lowercase letters, numbers and _'); return; } if(badText(u)) return toast(BADMSG);
     sb.from('profiles').insert({id:uid(),username:u,display_name:((S.profile&&S.profile.name)||u).slice(0,30),level:S.prefs.level||1}).then(({error})=>{ if(error) return toast(friendlyErr(error)); S.restoredFor=uid(); save(); cloudLoad(true); toast(`You're @${u}`); }); return; }
   if(f==='setup'){ const name=$('#su-name').value.trim(); if(!name){ $('#su-name').focus(); return; } if(badText(name)) return toast(BADMSG); const U=UI.setup;
     S.profile={name,created:iso(TODAY)}; S.prefs.level=U.level; S.prefs.goal=U.goal; S.prefs.hasBell=U.bell; S.prefs.unit=U.unit; S.prefs.bells=U.bell?U.bells.slice():[]; const pr=$('#su-pair'); S.prefs.pair=!!(U.bell&&pr&&pr.checked); if(!U.bell) UI.filters.bells='0';
-    save(); location.hash='today'; route(); toast('All set, '+name+'. Let\'s train.');
+    save(); location.hash='today'; route(); toast('All set, '+name+'. Let\'s train.'); track('onboard_done',{level:U.level,bell:!!U.bell});
+    if(locked()&&!S.pwOnboardSeen){ S.pwOnboardSeen=1; save(); setTimeout(()=>{ if((location.hash||'')==='#today'&&!document.querySelector('.celeb')) paywall('onboard'); },1200); }
     if(signedIn()){ const upd={display_name:name.slice(0,30),level:U.level}; Object.assign(CL.profile,upd); sb.from('profiles').update(upd).eq('id',uid()).then(()=>{}); } }
   if(f==='profile'){ const n=$('#pf-name').value.trim(); if(badText(n)) return toast(BADMSG); if(n) S.profile.name=n; S.prefs.level=+$('#pf-level').value; S.prefs.goal=+$('#pf-goal').value; S.prefs.hasBell=$('#pf-bell').value==='1'; S.prefs.restMove=$('#pf-rm').value; S.prefs.restRound=$('#pf-rr').value; S.prefs.sound=$('#pf-snd').value; S.prefs.voice=$('#pf-voice').value==='1'; S.prefs.awake=$('#pf-awake').value==='1'; S.prefs.theme=$('#pf-theme').value; applyTheme(); save(); route(); toast('Settings saved');
     if(signedIn()){ const upd={display_name:S.profile.name.slice(0,30),level:S.prefs.level}; Object.assign(CL.profile,upd); sb.from('profiles').update(upd).eq('id',uid()).then(()=>{}); } }
@@ -3028,7 +3430,7 @@ if(!S.badgesInit){ checkBadges(); S.badgesInit=true; save(); }
 try{ if(S.profile&&checkQuests().length) save(); }catch(e){}
 applyTheme(); route();
 checkForUpdate(true);
-cloudInit();
+cloudInit().finally(()=>{ premInit(); trackOpen(); });
 })();
 </script>
 </body>
