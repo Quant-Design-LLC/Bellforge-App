@@ -95,9 +95,15 @@ jobs:
           grep -nE 'MARKETING_VERSION|CURRENT_PROJECT_VERSION' "$PBXPROJ"
 
       - name: Patch Release config for manual signing
+        # Signing is set on the App target only. Passing it on the xcodebuild command line
+        # would also apply it to Swift packages (e.g. RevenueCat), which rejects provisioning profiles.
+        env:
+          APPSTORE_TEAM_ID: ${{ secrets.APPSTORE_TEAM_ID }}
         run: |
           set -e
           PBXPROJ="$PROJECT/project.pbxproj"
+          perl -0pi -e 's/(PRODUCT_BUNDLE_IDENTIFIER = \Q'"$BUNDLE_ID"'\E;\n)/$1\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "match AppStore '"$BUNDLE_ID"'";\n\t\t\t\tDEVELOPMENT_TEAM = '"$APPSTORE_TEAM_ID"';\n/g' "$PBXPROJ"
+          grep -nE 'PROVISIONING_PROFILE_SPECIFIER' "$PBXPROJ"
           sed -i.bak \
             -e 's|CODE_SIGN_IDENTITY = "iPhone Developer";|CODE_SIGN_IDENTITY = "Apple Distribution";|g' \
             -e 's|CODE_SIGN_IDENTITY = "Apple Development";|CODE_SIGN_IDENTITY = "Apple Distribution";|g' \
@@ -169,10 +175,6 @@ jobs:
             -authenticationKeyPath ~/.appstoreconnect/private_keys/${{ env.API_KEY_FILENAME }} \
             -authenticationKeyID "$APPSTORE_API_KEY_ID" \
             -authenticationKeyIssuerID "$APPSTORE_API_ISSUER_ID" \
-            CODE_SIGN_STYLE=Manual \
-            DEVELOPMENT_TEAM="$APPSTORE_TEAM_ID" \
-            CODE_SIGN_IDENTITY="Apple Distribution" \
-            PROVISIONING_PROFILE_SPECIFIER="match AppStore $BUNDLE_ID" \
             archive
 
       - name: Create ExportOptions.plist
