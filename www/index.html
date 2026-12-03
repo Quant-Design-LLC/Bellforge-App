@@ -102,6 +102,7 @@ a.btn{text-decoration:none;color:var(--ink)}
 
 /* exercise images */
 .pic{position:relative;background:#f5f4f1;border-radius:8px;overflow:hidden;aspect-ratio:16/9;border:1px solid var(--line)}
+.pic video{width:100%;height:100%;object-fit:cover;display:block;background:#ecece9}
 .pic img{width:100%;height:100%;object-fit:cover;display:block}
 .pic.noimg::after{content:"Image coming soon";position:absolute;inset:0;display:grid;place-items:center;font-size:12px;color:#69645c}
 .mus{display:flex;flex-wrap:wrap;gap:6px}
@@ -141,7 +142,7 @@ body.tvmode #main,body.tvmode nav,body.tvmode .side{display:none}
 .bv-round{opacity:.8;font-size:clamp(16px,3vh,28px);white-space:nowrap}
 @media (max-width:520px){ .bv-top{gap:6px} .bv-top .bv-btn{padding:6px 10px;font-size:13px} .bv-phase{font-size:28px} }
 .bv-main{flex:1 1 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:3vw;align-items:center;min-height:0}
-.bv-pic{min-height:0;height:100%;display:flex;align-items:center;justify-content:center}.bv-pic .pic{aspect-ratio:auto;height:auto;max-height:100%;max-width:100%;border:0;border-radius:16px;background:#fff}.bv-pic .pic img{max-height:calc(100dvh - 34vh);width:auto;max-width:100%;object-fit:contain}
+.bv-pic{min-height:0;height:100%;display:flex;align-items:center;justify-content:center}.bv-pic .pic{aspect-ratio:auto;height:auto;max-height:100%;max-width:100%;border:0;border-radius:16px;background:#fff}.bv-pic .pic img{max-height:calc(100dvh - 34vh);width:auto;max-width:100%;object-fit:contain}.bv-pic .pic.vid{aspect-ratio:16/9;width:min(100%,calc((100dvh - 34vh)*16/9))}.bv-pic .pic video{object-fit:contain}
 .bv-dig{font-family:var(--display);font-weight:800;font-size:clamp(64px,24vh,260px);line-height:.9}
 .bv-name{font-family:var(--display);font-size:clamp(22px,6vh,64px);font-weight:700;margin-top:1vh;line-height:1.05}
 .bv-sub{font-size:clamp(16px,3.4vh,34px);opacity:.9;margin-top:.6vh}.bv-next{font-size:clamp(14px,2.8vh,28px);opacity:.75;margin-top:1.4vh}
@@ -190,6 +191,7 @@ body.tvmode #main,body.tvmode nav,body.tvmode .side{display:none}
 .pwopt[aria-checked=true]{border-color:var(--accent);background:rgba(235,104,52,.10)}
 .pwradio{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex-shrink:0}
 .pwopt[aria-checked=true] .pwradio{border:6px solid var(--accent)}
+.pwcard .btn.wide{display:flex;width:100%;justify-content:center}
 .pwfine{font-size:11.5px;line-height:1.45;color:var(--muted);margin-top:10px}
 .blurrow{filter:blur(5px);pointer-events:none;user-select:none}
 .plock{position:relative;overflow:hidden}.plock>*:not(.lockov){filter:blur(5px);pointer-events:none;user-select:none}
@@ -529,6 +531,7 @@ label.f > select,label.f > input{text-transform:none;letter-spacing:0;font-weigh
   .tpanel .tbar{grid-column:1/-1;margin:0 !important;height:6px}
   .tstage{gap:10px}
   .tstage .stage .pic img{max-height:32vh;width:100%;object-fit:contain}
+  .tstage .stage .pic video{max-height:32vh;width:100%;object-fit:contain}
   .tstage h2{font-size:22px}
 }
 @media (prefers-reduced-motion: reduce){ .toast{transition:none} }
@@ -839,6 +842,11 @@ Object.assign(MUSC,NEW_MUSC);
 EX.forEach(e=>{ e.prim=MUSC[e.id][0]; e.sec=MUSC[e.id][1]; e.img='img/'+e.id+'.jpg'; });
 const EXM = Object.fromEntries(EX.map(e=>[e.id,e]));
 const pic = exId => { const e=EXM[exId]; return `<div class="pic"><img src="${e.img}" alt="${esc(e.name)}, with working muscles highlighted" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('noimg')"></div>`; };
+const DEMO_VIDS = new Set(["ap",  "bd",  "bear",  "bp",  "bpis",  "bsq",  "bss",  "bst",  "buc",  "calf",  "carry",  "cc",  "chp",  "cob",  "coss",  "crc",  "crr",  "cur",  "db",  "dfs",  "dip",  "dl",  "fp",  "frog",  "fss",  "gb",  "grow",  "gs",  "gsp",  "hfs",  "hh",  "hms",  "hspu",  "ir",  "js",  "kht",  "ls",  "lu",  "mc",  "nc",  "pig",  "pis",  "pk",  "pl",  "pp",  "ppu",  "pr",  "pu",  "pup",  "rkc",  "rl",  "row",  "rr",  "rt",  "shr",  "sld",  "sots",  "sp",  "ssp",  "stp",  "sumo",  "sup",  "tgu",  "th",  "tkp",  "tob",  "wgs",  "wsit"]);
+const demoOK = () => !(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) && ((S.prefs||{}).demoVid!==false);
+const demo = exId => { const e=EXM[exId]; if(!e||!DEMO_VIDS.has(exId)||!demoOK()) return pic(exId);
+  return `<div class="pic vid"><video autoplay muted loop playsinline preload="metadata" poster="moves/${exId}.jpg" aria-label="${esc(e.name)} form demo"><source src="moves/${exId}.mp4" type="video/mp4" onerror="const d=this.closest('.pic');if(d&&window.__bfPic)d.outerHTML=window.__bfPic('${exId}')"></video></div>`; };
+window.__bfPic = id => pic(id);
 const musChips = (prim,sec) => `<div class="mus">${prim.map(m=>`<span class="p">${esc(m)}</span>`).join('')}${sec.map(m=>`<span class="s">${esc(m)}</span>`).join('')}</div>`;
 const LEGEND = '<div class="legend"><span><i style="background:#e4572e"></i>Primary</span><span><i style="background:#f7b955"></i>Supporting</span></div>';
 function workoutMuscles(w){ const P={},Sx={}; w.items.forEach(it=>{ const e=EXM[it.ex]; e.prim.forEach(m=>P[m]=(P[m]||0)+1); e.sec.forEach(m=>Sx[m]=(Sx[m]||0)+1); });
@@ -2391,7 +2399,7 @@ function vDetail(w0){
   </div>
   <div class="exlist">
     ${w.items.map((it,i)=>{ const ex=EXM[it.ex], bf=bellFor(ex); return `<div class="exrow">
-      <div class="stage">${pic(ex.id)}</div>
+      <div class="stage">${demo(ex.id)}</div>
       <div><div class="row between"><h3>${it.fin?'Finisher: ':(i+1)+'. '}${esc(ex.name)}</h3><span class="chip lvchip ${LV[ex.lv].cls}">${LV[ex.lv].name} move</span></div>
         <div class="rx num" style="margin-top:4px">${rxText(ex,it,w)}</div>
         ${bf||ex.learn||ex.primal?`<div class="row" style="gap:6px;margin-top:6px">${bf?`<span class="chip">Use ${esc(bf)}</span>`:''}${ex.learn?'<span class="chip pill-warn">Skill move</span>':''}${ex.primal?'<span class="chip">Primal</span>':''}</div>`:''}
@@ -2548,7 +2556,7 @@ function renderTimerStage(){
   else if(st.k==='ready'){ head='Get ready'; sub='First up: '+esc(EXM[st.ex].name); }
   else { head=esc(st.label); sub=esc(st.target||'')+(st.round?` · ${w&&w.fmt==='emom'?'minute':w&&w.fmt==='ladder'?'rung':'round'} ${st.round}`:''); }
   const ex=EXM[exId];
-  box.innerHTML=`<div class="tstage"><div class="stage">${pic(exId)}</div>
+  box.innerHTML=`<div class="tstage"><div class="stage">${demo(exId)}</div>
     <div><div class="lbl">${st.k==='rest'?'Rest':st.k==='ready'?'Starting':'Now'}</div><h2 style="margin-top:4px">${head}</h2><p style="margin-top:6px">${sub}</p>
     ${st.k==='amrap'&&w?`<ul class="small" style="margin:8px 0 0;padding-left:18px">${w.items.map((it,i)=>`<li ${i===T.amrapIdx?'style="font-weight:600"':''}>${esc(EXM[it.ex].name)}: ${rxText(EXM[it.ex],it,w)}</li>`).join('')}</ul><button class="btn sm pri" data-act="tround" style="margin-top:10px">+1 round</button>`
       :`<ul class="small muted" style="margin:8px 0 0;padding-left:18px">${ex.cues.map(c=>`<li>${esc(c)}</li>`).join('')}</ul>`}
@@ -2579,7 +2587,7 @@ function updateTimerUI(){
     bv.dataset.ph=ph; $('#bvdig').textContent=T.done?'Done':mmss(T.left); $('#bvphase').textContent=T.done?'Workout complete':st.k==='rest'?(mob?'Next':'Rest'):st.k==='ready'?'Get ready':st.k==='amrap'?'AMRAP':(mob?'Stretch':'Work');
     $('#bvround').textContent=st.round&&!T.done?`Round ${st.round}`:''; $('#bvtoggle').textContent=T.done?'Close':T.running?'Pause':(T.elapsed>0?'Resume':'Start');
     $('#bvprog').style.width=(T.done?100:passed/total*100).toFixed(1)+'%';
-    const exId=st.k==='amrap'&&w?w.items[T.amrapIdx].ex:st.ex; if(bv.dataset.ex!==exId+T.i+':'+T.rounds){ bv.dataset.ex=exId+T.i+':'+T.rounds; $('#bvpic').innerHTML=pic(exId);
+    const exId=st.k==='amrap'&&w?w.items[T.amrapIdx].ex:st.ex; if(bv.dataset.ex!==exId+T.i+':'+T.rounds){ bv.dataset.ex=exId+T.i+':'+T.rounds; $('#bvpic').innerHTML=demo(exId);
       $('#bvname').textContent=st.k==='work'||st.k==='emom'?st.label:EXM[exId].name; $('#bvsub').textContent=st.k==='rest'?'Up next':st.k==='ready'?'First up':st.k==='amrap'&&w?rxText(EXM[exId],w.items[T.amrapIdx],w)+` · rounds: ${T.rounds}`:(st.target||'');
       const nx=T.steps.slice(T.i+1).find(x=>x.k!=='rest'); $('#bvnext').textContent=st.k!=='rest'&&nx?'Next: '+EXM[nx.ex].name:''; } }
 }
