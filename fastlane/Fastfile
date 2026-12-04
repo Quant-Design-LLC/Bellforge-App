@@ -17,7 +17,10 @@ platform :ios do
       api_key: api_key,
       # The BellForge profile was added to upkeepiq-match on the first run
       # (Nov 18, 2026), so CI only reads from the match repo now.
-      readonly: true
+      # Run the workflow with "refresh_profile" once after turning on Push Notifications
+      # for the App ID, so match makes a new profile that includes push.
+      readonly: ENV["MATCH_REFRESH"] != "1",
+      force: ENV["MATCH_REFRESH"] == "1"
     )
   end
 end

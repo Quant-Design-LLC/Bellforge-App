@@ -13,13 +13,15 @@ dependencies {
     implementation project(':capacitor-community-keep-awake')
     implementation project(':capacitor-community-text-to-speech')
     implementation project(':capacitor-browser')
-    implementation project(':capacitor-local-notifications')
     implementation project(':capacitor-haptics')
+    implementation project(':capacitor-local-notifications')
+    implementation project(':capacitor-push-notifications')
     implementation project(':capacitor-share')
     implementation project(':capacitor-splash-screen')
     implementation project(':capacitor-status-bar')
-    implementation project(':revenuecat-purchases-capacitor')
     implementation project(':capawesome-capacitor-app-update')
+    implementation project(':capawesome-capacitor-badge')
+    implementation project(':revenuecat-purchases-capacitor')
 
 }
 

@@ -11,6 +11,14 @@ on:
         description: 'Upload to TestFlight after build'
         type: boolean
         default: true
+      push_enabled:
+        description: 'Include push notifications (needs Push turned on for the App ID, see store/PUSH_SETUP.md)'
+        type: boolean
+        default: true
+      refresh_profile:
+        description: 'Make a new App Store profile (tick once, right after turning on Push for the App ID)'
+        type: boolean
+        default: false
 
 concurrency:
   group: ios-build
@@ -104,6 +112,10 @@ jobs:
           PBXPROJ="$PROJECT/project.pbxproj"
           perl -0pi -e 's/(PRODUCT_BUNDLE_IDENTIFIER = \Q'"$BUNDLE_ID"'\E;\n)/$1\t\t\t\tPROVISIONING_PROFILE_SPECIFIER = "match AppStore '"$BUNDLE_ID"'";\n\t\t\t\tDEVELOPMENT_TEAM = '"$APPSTORE_TEAM_ID"';\n/g' "$PBXPROJ"
           grep -nE 'PROVISIONING_PROFILE_SPECIFIER' "$PBXPROJ"
+          if [ "${{ inputs.push_enabled }}" = "true" ]; then
+            perl -0pi -e 's/(INFOPLIST_FILE = App\/Info.plist;\n)/$1\t\t\t\tCODE_SIGN_ENTITLEMENTS = App\/App.entitlements;\n/g' "$PBXPROJ"
+            grep -nE 'CODE_SIGN_ENTITLEMENTS' "$PBXPROJ"
+          fi
           sed -i.bak \
             -e 's|CODE_SIGN_IDENTITY = "iPhone Developer";|CODE_SIGN_IDENTITY = "Apple Distribution";|g' \
             -e 's|CODE_SIGN_IDENTITY = "Apple Development";|CODE_SIGN_IDENTITY = "Apple Distribution";|g' \
@@ -134,6 +146,7 @@ jobs:
           MATCH_GIT_TOKEN: ${{ secrets.MATCH_GIT_TOKEN }}
           MATCH_KEYCHAIN_NAME: ${{ env.CI_KEYCHAIN_PATH }}
           MATCH_KEYCHAIN_PASSWORD: temp-ci-keychain-bellforge
+          MATCH_REFRESH: ${{ inputs.refresh_profile && '1' || '0' }}
           APPSTORE_API_KEY_P8: ${{ secrets.APPSTORE_API_KEY_P8 }}
           APPSTORE_API_KEY_ID: ${{ secrets.APPSTORE_API_KEY_ID }}
           APPSTORE_API_ISSUER_ID: ${{ secrets.APPSTORE_API_ISSUER_ID }}

@@ -18,6 +18,17 @@
     "StatusBar": {
       "overlaysWebView": false,
       "style": "DEFAULT"
+    },
+    "PushNotifications": {
+      "presentationOptions": [
+        "badge",
+        "sound",
+        "alert"
+      ]
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_bellforge",
+      "iconColor": "#EB6834"
     }
   }
 }

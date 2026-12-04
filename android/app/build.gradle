@@ -10,7 +10,7 @@ android {
         // CI passes BF_VERSION_CODE (GitHub run number); +10 keeps codes rising past manual uploads
         // Local Android Studio builds use bfLocalVersion; raise it by 1 for every Play upload.
         // CI builds use the GitHub run number + 10 instead.
-        def bfLocalVersion = 25
+        def bfLocalVersion = 26
         def bfCi = System.getenv("BF_VERSION_CODE")
         versionCode(bfCi ? bfCi.toInteger() + 10 : bfLocalVersion)
         versionName(bfCi ? "1.0.${bfCi.toInteger() + 10}" : "1.0.${bfLocalVersion}")
@@ -70,4 +70,10 @@ try {
     }
 } catch(Exception e) {
     logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+    // The app turns on push at startup, which crashes on Android without Firebase. Stop release builds early instead.
+    gradle.taskGraph.whenReady { graph ->
+        if (graph.allTasks.any { it.name.toLowerCase().contains('release') }) {
+            throw new GradleException("android/app/google-services.json is missing. Download it from Firebase (see store/PUSH_SETUP.md), or set PUSH_ON.android to false in www/index.html.")
+        }
+    }
 }
