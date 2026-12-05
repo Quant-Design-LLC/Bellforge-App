@@ -1424,7 +1424,7 @@ function remPersonal(at){ const dIso=iso(at); const last=S.history.length?S.hist
   const gap=last?Math.round((fromIso(dIso)-fromIso(last))/864e5):null;
   try{ const iv=pendingInv(); if(iv.length) return [`${pname(iv[0].inviter)} challenged you`,`Join ${iv[0].c.name} and show them how it's done.`,'friends'];
     const st=streak(); if(st>=2&&gap===1) return [`Your ${st}-day streak ends tonight`,'Ten minutes keeps it alive. Pick a short one and go.','today'];
-    const ch=activeChallenges().find(c=>c.cloud&&c.members.length>1&&contestDays(c).left>0);
+    const ch=activeChallenges().find(c=>c.cloud&&!VS(c)&&c.members.length>1&&contestDays(c).left>0);
     if(ch){ const sc=myScore(ch); const lead=ch.members.filter(m=>m.id!==uid()).sort((a,b)=>b.score-a.score)[0];
       if(lead&&lead.score>sc){ const u=unit(ch); return [`${pname(lead.id)} is ahead in ${ch.name}`,`You're ${lead.score-sc}${u?' '+u:''} behind. One workout could flip it.`,'friends']; } }
     if(gap!=null&&gap>=3) return [`It's been ${gap} days`,'Your next workout is waiting. Fifteen minutes gets you back on track.','today'];
@@ -1467,6 +1467,8 @@ async function enableNotifs(){ const ok=await notifPerm(true);
   const R=remPrefs(); R.on=true; S.pushOn=true; save(); await scheduleReminders(); await pushInit(true); badgeN=-1; setBadge(); route();
   toast(`Daily reminder set for ${fmtTime(R.time)}`); track('notif_on',{}); return true; }
 async function notifSetting(k,t){ const R=remPrefs();
+  if(k==='np'){ const col=t.dataset.k; CL.nprefs=CL.nprefs||{}; CL.nprefs[col]=t.checked;
+    const {error}=await sb.from('notif_prefs').upsert({user_id:uid(),[col]:t.checked,updated_at:new Date().toISOString()},{onConflict:'user_id'}); if(error){ t.checked=!t.checked; CL.nprefs[col]=t.checked; return toast(friendlyErr(error)); } return; }
   if(k==='rem'){ if(t.checked&&!(await notifPerm(true))){ t.checked=false; return toast('Turn on notifications for BellForge in your phone settings'); }
     R.on=t.checked; S.notifAsked=1; save(); await scheduleReminders(); route(); toast(R.on?`Daily reminder set for ${fmtTime(R.time)}`:'Daily reminder off'); }
   if(k==='time'){ R.time=t.value; save(); await scheduleReminders(); toast(`Reminder moved to ${fmtTime(R.time)}`); }
@@ -1477,7 +1479,12 @@ function notifPanel(){ if(!LNP()) return ''; const R=remPrefs(); const canPush=P
     <label class="gitem tog" style="font-size:14px"><input type="checkbox" data-nf="rem" ${R.on?'checked':''}><span>Daily reminder to train, with nudges about your streak and challenges</span></label>
     <label class="f">Remind me at<select data-nf="time" ${R.on?'':'disabled'}>${timeOpts(R.time)}</select></label>
     ${canPush?`<label class="gitem tog" style="font-size:14px"><input type="checkbox" data-nf="push" ${S.pushOn&&signedIn()?'checked':''} ${signedIn()?'':'disabled'}><span>Challenge invites, friend requests and friends joining your challenges${signedIn()?'':' (sign in first)'}</span></label>`:''}
+    ${canPush&&S.pushOn&&signedIn()&&!CL.noNP?(()=>{ if(!CL.nprefsAt) setTimeout(loadNPrefs,0); const P=CL.nprefs||{}; const dis=CL.nprefs?'':'disabled';
+      return [['friend_workouts','When a friend finishes a workout (up to 3 a day)'],['kudos','When someone gives you kudos'],['weekly','Sunday recap of your friends\' XP league']].map(([k,l])=>`<label class="gitem tog" style="font-size:14px;padding-left:22px"><input type="checkbox" data-nf="np" data-k="${k}" ${P[k]!==false?'checked':''} ${dis}><span>${l}</span></label>`).join(''); })():''}
     <p class="small muted">The BellForge icon shows a number when invites or friend requests are waiting. Skipped on days you've already trained.</p></div>`; }
+async function loadNPrefs(){ if(!sb||!signedIn()||CL.nprefsAt) return; CL.nprefsAt=Date.now();
+  const {data,error}=await sb.from('notif_prefs').select('friend_workouts,kudos,weekly').eq('user_id',uid()).maybeSingle();
+  if(error){ CL.noNP=true; return rerender(['settings']); } CL.nprefs=data||{friend_workouts:true,kudos:true,weekly:true}; rerender(['settings']); }
 function notifTodayCard(){ if(!LNP()||S.notifAsked||remPrefs().on) return ''; if(!S.history.length&&!(signedIn()&&CL.friends.length)) return '';
   return `<div class="panel slim" style="margin-bottom:16px"><div><h3>Want a daily nudge?</h3><p class="small muted" style="margin-top:2px">A reminder at ${fmtTime(remPrefs().time)} on days you haven't trained, plus a heads-up when a friend challenges you.</p></div>
     <span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm pri" data-act="nfon">Turn on</button><button class="iconbtn" data-act="nfoff" aria-label="Not now">✕</button></span></div>`; }
@@ -1640,8 +1647,8 @@ async function openCode(raw){ const code=String(raw||'').toUpperCase().replace(/
   if(error) return toast(friendlyErr(error)); if(!data) return toast('No workout with that code. It may be private or deleted.');
   const w=peekFrom(data); if(w) location.hash='w-'+w.id; }
 function shareWorkout(w){ const go=async()=>{ const code=w.shareCode||(mywList().find(x=>x.id===w.id)||{}).code;
-    const text=`Try ${w.mine?'my':'this'} kettlebell workout "${w.name}" on BellForge: ${FMT[w.fmt].name}, about ${w.dur} min, ${w.items.length} moves.${code?` Open BellForge, go to Workouts > Community and enter code ${code}.`:''}`;
-    shareText(text,'BellForge workout'); };
+    const text=`Try ${w.mine?'my':'this'} kettlebell workout "${w.name}" on BellForge: ${FMT[w.fmt].name}, about ${w.dur} min, ${w.items.length} moves.${code?` Tap the link to open it, or enter code ${code} under Workouts > Community.`:''}`;
+    shareText(text,'BellForge workout',null,code?linkFor({w:code}):null); };
   if(w.mine&&(!signedIn()||w.vis==='private')){ if(!signedIn()){ toast('Sign in to share your workouts'); return; } return wshareSheet(w); }
   go(); }
 function wshareSheet(w){ document.querySelectorAll('#wsmodal').forEach(x=>x.remove()); const box=document.createElement('div'); box.className='celeb'; box.id='wsmodal'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Share workout');
@@ -1709,13 +1716,16 @@ function startW(w0,prog){ const {w,swapped}=eff(w0); loadTimer((w0.fmt==='classi
 function tuneTxt(){ const a=S.adj||0; return a===0?'Standard. Rate each workout and BellForge adjusts the next ones.':a>0?`+${Math.min(a,2)*10}% reps${a>=3?', 5s less rest':''}${a>=4?', ready for a heavier bell':''}`:`${a*10}% reps, ${-a*5}s more rest`; }
 function contestDays(c){ const st=fromIso(c.start), en=fromIso(c.end); const len=Math.round((en-st)/864e5)+1; const el=Math.min(len,Math.max(0,Math.floor((TODAY-st)/864e5)+1)); return {len,el,left:Math.max(0,len-el)}; }
 function friend(id){ return S.friends.find(f=>f.id===id); }
-const MIN_METRICS=['minutes','team','goalmin'];
+const MIN_METRICS=['minutes','team','goalmin','tvmin'];
+const VS=c=>!!c&&(c.metric==='tvmin'||c.metric==='tvses');
+const TEAMS={1:{name:'Team Orange',col:'#eb6834'},2:{name:'Team Blue',col:'#2a78d6'}};
+function teamTotals(c){ const sc=myScore(c); const t={1:0,2:0}; c.members.forEach(m=>{ const k=m.team===2?2:1; t[k]+=m.id===uid()?sc:(m.score||0); }); return t; }
 // Your own and community workouts have phone-specific ids, so challenges match them by their cloud id.
 function hCid(h){ if(h.cid) return h.cid; if(h.id>=5000&&h.id<9000){ const d=mywList().find(x=>x.id===h.id); return d&&d.cid||null; } if(h.id>=9000){ const w=W(h.id); return w&&w.cid||null; } return null; }
 function myScore(c){
   const hs=sessionsBetween(c.start,c.end); const wk=h=>h.moves?{lv:h.lv,fmt:h.fmt,bw:h.bw,items:h.moves.map(ex=>({ex}))}:W(h.id);
   switch(c.metric){
-    case 'minutes': case 'team': case 'goalmin': return hs.reduce((a,h)=>a+h.min,0);
+    case 'minutes': case 'team': case 'goalmin': case 'tvmin': return hs.reduce((a,h)=>a+h.min,0);
     case 'workout': return hs.filter(h=>c.wcid?hCid(h)===c.wcid:h.id===c.wid).length;
     case 'move': return hs.filter(h=>wk(h)&&wk(h).items.some(i=>c.moves.includes(i.ex))).length;
     case 'level': return hs.filter(h=>wk(h)&&wk(h).lv===c.lv).length;
@@ -1746,6 +1756,8 @@ function metricName(c){
     case 'goalmin': return 'minutes trained'+t;
     case 'team': return 'team total minutes'+t;
     case 'teams': return 'team total sessions'+t;
+    case 'tvmin': return 'team battle: total minutes'+t;
+    case 'tvses': return 'team battle: workouts completed'+t;
     case 'workout': return 'completions of '+(c.wname||(!c.wcid&&W(c.wid)?W(c.wid).name:'the workout'))+t;
     case 'move': return 'sessions with '+c.moves.map(x=>EXM[x].name).join(' / ')+t;
     case 'level': return LV[c.lv].name.toLowerCase()+' sessions'+t;
@@ -1824,12 +1836,28 @@ const CC_KEY='bellforge-cloud-cache';
     if(CL.user && c && c.uid===CL.user.id && c.profile){ CL.profile=c.profile; CL.people=c.people||{}; CL.people[c.uid]=c.profile; CL.friends=c.friends||[]; CL.incoming=c.incoming||[]; CL.outgoing=c.outgoing||[]; CL.acts=c.acts||[]; CL.chals=c.chals||[]; CL.loaded=true; } }catch(e){}
 })();
 function saveCloudCache(){ try{ if(!CL.user||!CL.profile) return; localStorage.setItem(CC_KEY,JSON.stringify({uid:CL.user.id,profile:CL.profile,people:CL.people,friends:CL.friends,incoming:CL.incoming,outgoing:CL.outgoing,acts:CL.acts.slice(0,40),chals:CL.chals})); }catch(e){} }
-function clearCloud(){ Object.assign(CL,{user:null,profile:null,friends:[],incoming:[],outgoing:[],people:{},acts:[],chals:[],loaded:false,offline:false}); try{ localStorage.removeItem(CC_KEY); }catch(e){} }
+function clearCloud(){ Object.assign(CL,{user:null,profile:null,friends:[],incoming:[],outgoing:[],people:{},acts:[],chals:[],loaded:false,offline:false,nprefs:null,nprefsAt:0,sugg:null,suggAt:0}); try{ localStorage.removeItem(CC_KEY); }catch(e){} }
 const uid=()=>CL.user?CL.user.id:null;
 const signedIn=()=>!!(CL.user&&CL.profile);
 const pname=id=>{ if(id===uid()) return 'You'; const p=CL.people[id]; return p?(p.display_name||'@'+p.username):'A friend'; };
 const phandle=id=>{ const p=CL.people[id]; return p?'@'+p.username:''; };
 function stay(){ const y=window.scrollY; route(); window.scrollTo(0,y); }
+let pendLink=null;
+async function handleLink(url){ let q; try{ q=new URL(url).searchParams; }catch(e){ return; }
+  const w=(q.get('w')||'').toUpperCase().replace(/[^0-9A-F]/g,'').slice(0,6), u=(q.get('u')||'').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,20), c=(q.get('c')||'').replace(/[^0-9a-f-]/gi,'').slice(0,36);
+  if(!w&&!u&&!c) return;
+  if(!signedIn()){ pendLink=url; toast(sb&&!CL.user?'Sign in or create a free account to open that link':'Opening that link once your account loads…'); return; }
+  track('link_open',{kind:w?'workout':c?'challenge':'profile'});
+  if(w) return openCode(w);
+  if(c){ let ch=CL.chals.find(x=>x.id===c);
+    if(!ch){ const {data}=await sb.from('challenges').select('id,owner,name,metric,rule,target,days,start_date,stake,created_at,challenge_members(user_id,score)').eq('id',c).maybeSingle(); if(data){ ch=chalFromRow(data); CL.chals.unshift(ch); } }
+    if(ch){ if(contestDays(ch).left<=0) toast(`${ch.name} has already finished`); else if(!ch.joined) toast(`Tap Join on ${ch.name}`); if(location.hash==='#friends') route(); else location.hash='friends'; return; }
+    if(u) toast(`Add @${u} as a friend, then you can join their challenge`); }
+  if(u) return openUser(u); }
+async function openUser(u){ if(CL.profile&&u===CL.profile.username) return profileSheet(uid());
+  const {data,error}=await sb.from('profiles').select(pcols()).eq('username',u).maybeSingle(); if(error) return toast(friendlyErr(error)); if(!data) return toast(`No one has the username @${u}`);
+  CL.people[data.id]=Object.assign(CL.people[data.id]||{},data); if(location.hash!=='#friends') location.hash='friends'; setTimeout(()=>profileSheet(data.id),250); }
+function linkInit(){ const A=NP('App'); if(!A) return; try{ A.addListener('appUrlOpen',e=>{ if(e&&e.url) handleLink(e.url); }); A.getLaunchUrl().then(r=>{ if(r&&r.url) handleLink(r.url); }).catch(()=>{}); }catch(e){} }
 function rerender(views){ const v=(location.hash||'#today').slice(1)||'today'; if(views && !views.includes(v==='challenges'?'friends':v)) return; const a=document.activeElement; if(a && /INPUT|SELECT|TEXTAREA/.test(a.tagName) && a.value) return; const y=window.scrollY; route(); window.scrollTo(0,y); }
 function friendlyErr(e){ const m=(e&&(e.message||e.error_description||e.msg))||String(e||'');
   if(/fetch|network|Load failed|NetworkError/i.test(m)) return "You're offline. Try again when you have a connection.";
@@ -1856,6 +1884,7 @@ async function cloudLoad(force){
     if(CL.noStats==null){ const t=await sb.from('profiles').select('xp,avatar').limit(1); CL.noStats=!!t.error; }
     if(CL.noPub==null){ const t=await sb.from('profiles').select('is_public,bio').limit(1); CL.noPub=!!t.error; }
     if(CL.noDaily==null){ const t=await sb.from('challenge_members').select('daily').limit(1); CL.noDaily=!!t.error; }
+    if(CL.noTeam==null){ const t=await sb.from('challenge_members').select('team').limit(1); CL.noTeam=!!t.error; }
     if(CL.noInv==null){ const t=await sb.from('challenge_invites').select('challenge_id').limit(1); CL.noInv=!!t.error; }
     if(CL.noBlk==null){ const t=await sb.from('blocks').select('blocked').limit(1); CL.noBlk=!!t.error; }
     if(CL.noUW==null){ const t=await sb.from('follows').select('followee').limit(1); CL.noUW=!!t.error; }
@@ -1870,7 +1899,7 @@ async function cloudLoad(force){
       const [pp,aa,cc]=await Promise.all([
         ids.length?sb.from('profiles').select(PC).in('id',ids):Promise.resolve({data:[]}),
         sb.from('activities').select('id,user_id,kind,title,minutes,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(150),
-        sb.from('challenges').select('id,owner,name,metric,rule,target,days,start_date,stake,created_at,challenge_members(user_id,score'+(CL.noDaily?'':',daily')+')').order('created_at',{ascending:false}).limit(60)]);
+        sb.from('challenges').select('id,owner,name,metric,rule,target,days,start_date,stake,created_at,challenge_members(user_id,score'+(CL.noDaily?'':',daily')+(CL.noTeam?'':',team')+')').order('created_at',{ascending:false}).limit(60)]);
       [pp,aa,cc].forEach(r=>{ if(r.error) throw r.error; });
       CL.people={[me]:prof}; Object.entries(CL.pubP||{}).forEach(([k,v])=>CL.people[k]=v); (pp.data||[]).forEach(p=>CL.people[p.id]=p);
       CL.friends=fr.filter(f=>f.status==='accepted').map(f=>f.requester===me?f.addressee:f.requester);
@@ -1888,8 +1917,9 @@ async function cloudLoad(force){
     CL.loaded=true; CL.offline=false; saveCloudCache();
   }catch(e){ CL.offline=true; if(!CL.retried){ CL.retried=true; setTimeout(()=>{ CL.retried=false; cloudLoad(true); },8000); } }
   CL.loading=false; rerender(['friends','progress','today']); setBadge(); if(signedIn()&&S.pushOn) pushInit(false);
+  if(pendLink&&signedIn()){ const l=pendLink; pendLink=null; setTimeout(()=>handleLink(l),300); }
 }
-function chalFromRow(r){ const rule=r.rule||{}; const c={id:r.id,cloud:true,owner:r.owner,name:r.name,metric:r.metric,start:r.start_date,end:iso(addDays(fromIso(r.start_date),r.days-1)),stake:r.stake||'',members:(r.challenge_members||[]).map(m=>({id:m.user_id,score:m.score,daily:m.daily||{}}))};
+function chalFromRow(r){ const rule=r.rule||{}; const c={id:r.id,cloud:true,owner:r.owner,name:r.name,metric:r.metric,start:r.start_date,end:iso(addDays(fromIso(r.start_date),r.days-1)),stake:r.stake||'',members:(r.challenge_members||[]).map(m=>({id:m.user_id,score:m.score,daily:m.daily||{},team:m.team||null}))};
   if(r.target) c.target=r.target; ['wid','wcid','wname','moves','lv','fmt'].forEach(k=>{ if(rule[k]!=null) c[k]=rule[k]; }); c.joined=c.members.some(m=>m.id===uid()); return c; }
 async function syncScores(){ if(!signedIn()) return; const me=uid();
   for(const c of CL.chals.filter(c=>c.joined)){ const sc=myScore(c); const m=c.members.find(x=>x.id===me); if(!m) continue; const dl=CL.noDaily?null:myDaily(c);
@@ -1978,11 +2008,13 @@ async function acceptFriend(id){ const {error}=await sb.from('friendships').upda
 async function dropFriend(id,msg){ const me=uid(); const {error}=await sb.from('friendships').delete().or(`and(requester.eq.${me},addressee.eq.${id}),and(requester.eq.${id},addressee.eq.${me})`); if(error) return toast(friendlyErr(error));
   CL.incoming=CL.incoming.filter(x=>x!==id); CL.outgoing=CL.outgoing.filter(x=>x!==id); CL.friends=CL.friends.filter(x=>x!==id); route(); toast(msg); }
 async function createCloudChallenge(c){
+  if(VS(c)&&CL.noTeam) throw new Error('Team battles need the latest server update (migrate-1.0.26.sql).');
   const rule={}; ['wid','wcid','wname','moves','lv','fmt'].forEach(k=>{ if(c[k]!=null) rule[k]=c[k]; });
   const {data,error}=await sb.from('challenges').insert({owner:uid(),name:c.name,metric:c.metric,rule,target:c.target||null,days:contestDays(c).len,start_date:c.start,stake:c.stake||null}).select('id,owner,name,metric,rule,target,days,start_date,stake,created_at').single();
   if(error) throw error;
-  const {error:me}=await sb.from('challenge_members').insert({challenge_id:data.id,user_id:uid(),score:0}); if(me) throw me;
-  CL.chals.unshift(chalFromRow({...data,challenge_members:[{user_id:uid(),score:0}]})); syncScores(); postActivity(`Started the ${c.name} challenge`,null,'challenge');
+  const mrow={challenge_id:data.id,user_id:uid(),score:0}; if(VS(c)) mrow.team=1;
+  const {error:me}=await sb.from('challenge_members').insert(mrow); if(me) throw me;
+  CL.chals.unshift(chalFromRow({...data,challenge_members:[{user_id:uid(),score:0,team:mrow.team||null}]})); syncScores(); postActivity(`Started the ${c.name} challenge`,null,'challenge');
 }
 function pendingInv(){ if(!signedIn()) return []; return CL.invIn.filter(i=>i.status==='pending').map(i=>({...i,c:CL.chals.find(c=>c.id===i.challenge_id)})).filter(x=>x.c&&!x.c.joined&&contestDays(x.c).left>0); }
 async function sendInvites(cid,ids){ const me=uid();
@@ -2001,7 +2033,7 @@ function invitePicker(cid){ const c=CL.chals.find(x=>x.id===cid); if(!c) return;
     :!fr.length?`<p class="small" style="margin-top:12px">You haven't added any friends yet. Add them by username on the Social tab, then invite them here.</p>`
     :`<div class="invlist">${fr.map(id=>{ const s=st(id); const dis=s==='in'||s==='sent'; return `<label class="invrow ${dis?'off':''}"><input type="checkbox" name="invf" value="${id}" ${dis?'disabled':''} ${s==='sent'||s==='in'?'checked':''}>${avatar(id,36)}<span class="who"><b>${esc(pname(id))}</b><span class="handle">${esc(phandle(id))}</span></span>${s?`<span class="chip ${s==='in'?'pill-good':s==='sent'?'pill-warn':''}">${s==='in'?'In it':s==='sent'?'Invited':'Said no'}</span>`:''}</label>`; }).join('')}</div>`;
   box.innerHTML=`<div class="celeb-card" style="max-width:440px;text-align:left"><h2>Invite friends</h2><p class="small muted" style="margin-top:2px">to <b>${esc(c.name)}</b>. They'll see the invite in BellForge and can join with one tap.</p>${list}
-    <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">${!CL.noInv&&open.length?`<button class="btn pri" data-act="isend" data-id="${c.id}">Send invites</button>`:''}<button class="btn" data-act="ishare" data-c="${esc(c.name)}">Share a link</button><button class="btn ghost" data-act="celebclose">${!CL.noInv&&open.length?'Cancel':'Close'}</button></div>
+    <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">${!CL.noInv&&open.length?`<button class="btn pri" data-act="isend" data-id="${c.id}">Send invites</button>`:''}<button class="btn" data-act="ishare" data-id="${c.id}" data-c="${esc(c.name)}">Share a link</button><button class="btn ghost" data-act="celebclose">${!CL.noInv&&open.length?'Cancel':'Close'}</button></div>
     <p class="small muted" style="margin-top:10px">Use <b>Share a link</b> for people who aren't on BellForge yet.</p></div>`;
   document.body.appendChild(box); }
 function chalProblem(title,msg,cid){ document.querySelectorAll('#cpmodal').forEach(x=>x.remove()); const box=document.createElement('div'); box.className='celeb'; box.id='cpmodal'; box.setAttribute('role','alertdialog'); box.setAttribute('aria-label',title);
@@ -2009,9 +2041,17 @@ function chalProblem(title,msg,cid){ document.querySelectorAll('#cpmodal').forEa
     <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">${cid&&CL.friends.length?`<button class="btn pri" data-act="cpinv" data-id="${cid}">Invite friends</button>`:''}<button class="btn${cid?'':' pri'}" data-act="celebclose">OK</button></div></div>`;
   box.addEventListener('click',e=>{ if(e.target===box) box.remove(); }); document.body.appendChild(box); }
 function inviteRows(list){ return list.map(x=>`<div class="rowitem">${avatar(x.inviter)}<div class="who"><span><b style="display:inline">${esc(pname(x.inviter))}</b> invited you to <b style="display:inline">${esc(x.c.name)}</b></span><span class="small muted" style="display:block">${esc(metricName(x.c))} · ${contestDays(x.c).left} days left${x.c.stake?' · Stakes: '+esc(x.c.stake):''}</span></div><button class="btn pri sm" data-act="ijoin" data-id="${x.c.id}">Join</button><button class="btn ghost sm" data-act="idecline" data-id="${x.c.id}" aria-label="No thanks">✕</button></div>`).join(''); }
-async function joinCloud(id){ const c=CL.chals.find(x=>x.id===id); if(!c) return;
-  const {error}=await sb.from('challenge_members').insert({challenge_id:id,user_id:uid(),score:0}); if(error) return toast(friendlyErr(error));
-  c.joined=true; c.members.push({id:uid(),score:0}); syncScores(); postActivity(`Joined the ${c.name} challenge`,null,'challenge'); route(); toast(`You're in. Good luck in ${c.name}!`); setTimeout(()=>celebrate(checkBadges()),1600); cloudLoad(true); }
+async function joinCloud(id,team){ const c=CL.chals.find(x=>x.id===id); if(!c) return;
+  if(VS(c)&&!team) return teamPicker(c);
+  const row={challenge_id:id,user_id:uid(),score:0}; if(VS(c)) row.team=team;
+  const {error}=await sb.from('challenge_members').insert(row); if(error) return toast(friendlyErr(error));
+  c.joined=true; c.members.push({id:uid(),score:0,team:row.team||null});
+  if(CL.invIn.some(i=>i.challenge_id===id)){ CL.invIn=CL.invIn.filter(i=>i.challenge_id!==id); sb.from('challenge_invites').delete().eq('challenge_id',id).eq('invitee',uid()).then(()=>{}); } syncScores(); postActivity(`Joined the ${c.name} challenge`,null,'challenge'); route(); toast(`You're in. Good luck in ${c.name}!`); setTimeout(()=>celebrate(checkBadges()),1600); cloudLoad(true); }
+function teamPicker(c){ document.querySelectorAll('#teammodal').forEach(x=>x.remove()); const n={1:0,2:0}; c.members.forEach(m=>n[m.team===2?2:1]++);
+  const box=document.createElement('div'); box.className='celeb'; box.id='teammodal'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Pick a team');
+  box.innerHTML=`<div class="celeb-card" style="text-align:left;max-width:420px"><h2>Pick your side</h2><p class="small muted" style="margin-top:4px">${esc(c.name)}: every ${c.metric==='tvmin'?'minute':'workout'} you log adds to your team's total.</p>
+    <div class="stack" style="margin-top:14px">${[1,2].map(t=>`<button class="btn wide" data-act="tjoin" data-id="${c.id}" data-t="${t}" style="border-color:${TEAMS[t].col};justify-content:space-between"><b style="color:${TEAMS[t].col}">${TEAMS[t].name}</b><span class="small muted">${c.members.length?`${n[t]} ${n[t]===1?'person':'people'}`:''}</span></button>`).join('')}<button class="btn ghost wide" data-act="celebclose">Cancel</button></div></div>`;
+  box.addEventListener('click',e=>{ if(e.target===box) box.remove(); }); document.body.appendChild(box); }
 async function leaveCloud(id){ const c=CL.chals.find(x=>x.id===id); if(!c) return; const me=uid();
   const alone=c.owner===me && c.members.every(m=>m.id===me);
   const q= alone? sb.from('challenges').delete().eq('id',id) : sb.from('challenge_members').delete().eq('challenge_id',id).eq('user_id',me);
@@ -2351,7 +2391,8 @@ function todayChallenge(){
   const list=activeChallenges(); if(!list.length) return '';
   const c=list[0], sc=myScore(c), u=unit(c)?' '+unit(c):'';
   let line;
-  if(c.cloud && c.members.length>1){ const rows=c.members.map(m=>({id:m.id,s:m.id===uid()?sc:m.score})).sort((a,b)=>b.s-a.s); const r=rows.findIndex(x=>x.id===uid())+1; const lead=rows[0];
+  if(c.cloud && VS(c)){ const tt=teamTotals(c), mine=((c.members.find(m=>m.id===uid())||{}).team===2)?2:1, o=3-mine; line=`${TEAMS[mine].name} ${tt[mine]>=tt[o]?(tt[mine]===tt[o]?'is tied':'leads'):'trails'} ${tt[mine]}–${tt[o]}${u}`; }
+  else if(c.cloud && c.members.length>1){ const rows=c.members.map(m=>({id:m.id,s:m.id===uid()?sc:m.score})).sort((a,b)=>b.s-a.s); const r=rows.findIndex(x=>x.id===uid())+1; const lead=rows[0];
     line = r===1 ? `You're leading with ${sc}${u}` : `You're ${ord(r)} of ${rows.length} · ${pname(lead.id)} leads with ${lead.s}${u}`; }
   else line = c.target ? `${sc} of ${c.target}${u} done` : `Your score: ${sc}${u}`;
   return `<div class="panel"><div class="row between"><span class="lbl">Your challenge</span><span class="small muted">${contestDays(c).left} days left</span></div>
@@ -2750,6 +2791,8 @@ const TEMPLATES = [
  ['Team','Office Squad 50','Your team logs 50 sessions in a month.','teams',30,{target:50}],
  ['Team','Family Fit 30','30 family sessions in 30 days.','teams',30,{target:30}],
  ['Team','Team Century','100 team sessions in 30 days.','teams',30,{target:100}],
+ ['Team','Team Battle: Minutes','Two teams, one winner: most total minutes in 14 days.','tvmin',14,{}],
+ ['Team','Team Battle: Workouts','Two teams race to log the most workouts in 14 days.','tvses',14,{}],
  ['Skill','Get-Up Ladder','Most workouts with Turkish get-ups in 14 days.','move',14,{moves:['tgu']}],
  ['Skill','Snatch Test Prep','Most snatch sessions in 30 days.','move',30,{moves:['sn']}],
  ['Skill','Swing Specialist','Most swing sessions in 14 days.','move',14,{moves:['sw2','sw1','h2h']}],
@@ -2822,12 +2865,16 @@ async function chalGo(id){ const c=[...CL.chals,...S.contests].find(x=>String(x.
 function challengeCard(c){
   const cd=contestDays(c); const sc=myScore(c); const ended=cd.left===0&&cd.el>=cd.len;
   let board='';
-  if(c.cloud){ const rows=c.members.map(m=>({id:m.id,score:m.id===uid()?sc:m.score})).sort((a,b)=>b.score-a.score);
+  if(c.cloud&&VS(c)){ const tt=teamTotals(c), top=Math.max(1,tt[1],tt[2]), u=unit(c);
+    board=`<div style="margin-top:10px">${[1,2].map(t=>{ const ms=c.members.filter(m=>(m.team===2?2:1)===t); return `<div style="margin-bottom:10px"><div class="row between small"><b style="color:${TEAMS[t].col}">${TEAMS[t].name}${tt[t]>tt[3-t]?' · leading':''}</b><b class="num">${tt[t].toLocaleString()}${u?' '+u:''}</b></div>
+      <div class="bar" style="margin-top:4px"><i style="width:${tt[t]/top*100}%;background:${TEAMS[t].col}"></i></div>
+      <p class="small muted" style="margin-top:4px">${ms.length?ms.map(m=>`${esc(pname(m.id))} ${m.id===uid()?sc:m.score}`).join(' · '):'No one yet. Invite friends to this side.'}</p></div>`; }).join('')}</div>`; }
+  else if(c.cloud){ const rows=c.members.map(m=>({id:m.id,score:m.id===uid()?sc:m.score})).sort((a,b)=>b.score-a.score);
     board=`<div style="margin-top:10px">${rows.map((r,i)=>`<div class="lb ${r.id===uid()?'me':''}"><span class="num muted">${i+1}</span><span>${esc(pname(r.id))} <span class="handle">${r.id===uid()?'':esc(phandle(r.id))}</span></span><b class="num">${r.score}${unit(c)?' '+unit(c):''}${c.target?` <span class="muted small" style="font-weight:400">/ ${c.target}</span>`:''}</b></div>`).join('')}</div>`; }
   return `<div class="panel">
     <div class="row between"><h3>${esc(c.name)}</h3><span class="small muted">${ended?'Finished':cd.left+' days left'}</span></div>
     <p class="small muted" style="margin:2px 0 6px">${esc(metricName(c))}${c.stake?` · ${esc(c.stake)}`:''}</p>
-    ${c.cloud?raceChart(c)+board+(()=>{ const inv=CL.invOut.filter(v=>v.challenge_id===c.id&&v.status==='pending'&&!c.members.some(m=>m.id===v.invitee)); return inv.length?`<p class="small muted" style="margin-top:8px">Invited: ${inv.map(v=>esc(pname(v.invitee))).join(', ')}</p>`:''; })():(c.target?`<div class="row between small"><b class="num">${sc} / ${c.target}${unit(c)?' '+unit(c):''}</b><span class="muted">${sc>=c.target?'Goal hit':Math.round(sc/c.target*100)+'%'}</span></div><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,sc/c.target*100)}%"></i></div>`
+    ${c.cloud?(VS(c)?'':raceChart(c))+board+(()=>{ const inv=CL.invOut.filter(v=>v.challenge_id===c.id&&v.status==='pending'&&!c.members.some(m=>m.id===v.invitee)); return inv.length?`<p class="small muted" style="margin-top:8px">Invited: ${inv.map(v=>esc(pname(v.invitee))).join(', ')}</p>`:''; })():(c.target?`<div class="row between small"><b class="num">${sc} / ${c.target}${unit(c)?' '+unit(c):''}</b><span class="muted">${sc>=c.target?'Goal hit':Math.round(sc/c.target*100)+'%'}</span></div><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,sc/c.target*100)}%"></i></div>`
       :`<div class="row between small"><span>Your score</span><b class="num">${sc}${unit(c)?' '+unit(c):''}</b></div><div class="bar" style="margin-top:6px"><i style="width:${Math.min(100,cd.el/cd.len*100)}%"></i></div>`)}
     ${ended||(c.cloud&&!c.joined)?'':`<button class="btn pri wide" data-act="cstart" data-id="${c.id}" style="margin-top:12px">${esc(chalGoLabel(c))}</button>`}
     <div class="row between" style="margin-top:12px">${c.cloud&&!ended?`<span class="row" style="gap:6px"><button class="btn sm" data-act="cinvite" data-id="${c.id}">Invite friends</button>${c.members.length>1&&c.joined?`<button class="btn sm" data-act="taunt" data-id="${c.id}">Taunt</button>`:''}</span>`:'<span></span>'}${c.cloud?`<button class="backlink" data-act="cleave" data-id="${c.id}">${c.owner===uid()&&c.members.every(m=>m.id===uid())?'Delete':'Leave'}</button>`:`<button class="backlink" data-act="cquit" data-id="${c.id}">Remove</button>`}</div>
@@ -2845,6 +2892,8 @@ function newChallengePanel(){
           <option value="sessions" ${D.metric==='sessions'?'selected':''}>Workouts completed</option>
           <option value="minutes" ${D.metric==='minutes'?'selected':''}>Minutes trained</option>
           <option value="streak" ${D.metric==='streak'?'selected':''}>Longest streak</option>
+          <option value="tvmin" ${D.metric==='tvmin'?'selected':''}>Team battle: minutes</option>
+          <option value="tvses" ${D.metric==='tvses'?'selected':''}>Team battle: workouts</option>
           ${D.wid?`<option value="workout" selected>Completions of ${esc(W(D.wid).name)}</option>`:''}
         </select></label>
         <label class="f" style="flex:1 1 100px">Length<select id="cd">${[7,14,21,30].map(n=>`<option value="${n}" ${D.days===n?'selected':''}>${n} days</option>`).join('')}</select></label>
@@ -2884,6 +2933,7 @@ function vFriends(){
   ${on&&CL.offline?`<p class="small muted" style="margin:-6px 0 12px">Offline. Showing your last update.</p>`:''}
   ${account}${reqs}
   ${invs.length?`<div class="panel invp" style="margin-bottom:16px"><span class="lbl">Challenge invites</span>${inviteRows(invs)}</div>`:''}
+  ${suggPanel()}
   ${leaguePanel()}
   ${peoplePanel()}
   ${open.length?`<div class="sec"><h2>Join a friend's challenge</h2></div><div class="grid g2">${open.map(c=>`<div class="panel"><div class="row between"><h3>${esc(c.name)}</h3><span class="small muted">${contestDays(c).left} days left</span></div><p class="small muted" style="margin:4px 0 10px">Started by ${esc(pname(c.owner))} · ${esc(metricName(c))}${c.stake?` · Stakes: ${esc(c.stake)}`:''}</p><button class="btn pri sm" data-act="cjoin" data-id="${c.id}">Join</button></div>`).join('')}</div>`:''}
@@ -3105,6 +3155,12 @@ function peopleRows(){ const me=uid(); const medal=['#d4a017','#9aa3ad','#b0703a
   return list.map((r,i)=>`<div class="lbrow">${CL.pubQ?'':`<span class="rank" ${i<3&&r.xpw>0?`style="background:${medal[i]};color:#fff"`:''}>${i+1}</span>`}${avatar(r.id,36)}
       <div style="min-width:0;flex:1"><button class="plink" data-act="prof" data-id="${r.id}">${esc(pname(r.id))} <span class="handle">${esc(phandle(r.id))}</span></button>
       <div class="small muted">Level ${r.L} · ${r.streak?r.streak+'-day streak · ':''}${r.xpw.toLocaleString()} XP this week</div></div>${relBtn(r.id)}</div>`).join(''); }
+async function loadSugg(){ if(!sb||!signedIn()||CL.noSugg) return; if(CL.suggAt&&Date.now()-CL.suggAt<300000) return; CL.suggAt=Date.now();
+  const {data,error}=await sb.rpc('friend_suggestions'); if(error){ CL.noSugg=true; return; }
+  CL.sugg=(data||[]).filter(p=>!isBlocked(p.id)); CL.sugg.forEach(p=>{ CL.people[p.id]=Object.assign(CL.people[p.id]||{},{id:p.id,username:p.username,display_name:p.display_name,avatar:p.avatar,level:p.level}); }); rerender(['friends']); }
+function suggPanel(){ if(!signedIn()||CL.noSugg) return ''; if(!CL.suggAt||Date.now()-CL.suggAt>300000) setTimeout(loadSugg,0);
+  const L=(CL.sugg||[]).filter(p=>!CL.friends.includes(p.id)&&!CL.incoming.includes(p.id)).slice(0,5); if(!L.length) return '';
+  return `<div class="panel" style="margin-bottom:16px"><h2>People you may know</h2>${L.map(p=>`<div class="rowitem">${avatar(p.id,36)}<div class="who"><button class="plink" data-act="prof" data-id="${p.id}">${esc(pname(p.id))} <span class="handle">@${esc(p.username)}</span></button><span class="small muted" style="display:block">${p.mutual?`${p.mutual} mutual friend${p.mutual===1?'':'s'}`:`In ${p.shared} challenge${p.shared===1?'':'s'} with you`}</span></div>${relBtn(p.id)}</div>`).join('')}</div>`; }
 function peoplePanel(){ if(!signedIn()||CL.noPub||CL.noStats) return '';
   if((CL.pubAt==null || Date.now()-CL.pubAt>120000) && !UI.pubLoading){ UI.pubLoading=true; loadPeople(CL.pubQ||'').then(()=>{ UI.pubLoading=false; const el=$('#plist'); if(el) el.innerHTML=peopleRows(); }); }
   const pubMe=!!(CL.profile&&CL.profile.is_public);
@@ -3343,11 +3399,15 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 
 /* ---------- sharing ---------- */
 const STORE_URL='https://play.google.com/store/apps/details?id=com.quants.bellforge';
-async function shareText(text,title,onDone){
-  const full=text+' '+STORE_URL+' (Android; iPhone coming soon)';
+// Tappable links: a small web page opens BellForge (or the right app store) on the workout, profile or challenge.
+const LINK='https://quant-design-llc.github.io/bellforge/open/';
+const linkFor=o=>LINK+'?'+new URLSearchParams(Object.entries(o).filter(([,v])=>v)).toString();
+const myLink=()=>signedIn()&&CL.profile?linkFor({u:CL.profile.username}):LINK;
+async function shareText(text,title,onDone,link){
+  const url=link||myLink(); const full=text+' '+url;
   try{
     const Cap=window.Capacitor; const Sh=Cap&&Cap.isNativePlatform&&Cap.isNativePlatform()&&Cap.Plugins&&Cap.Plugins.Share;
-    if(Sh){ await Sh.share({title,text:text+' ',url:STORE_URL,dialogTitle:title}); onDone&&onDone(); return; }
+    if(Sh){ await Sh.share({title,text:text+' ',url,dialogTitle:title}); onDone&&onDone(); return; }
     if(navigator.share){ await navigator.share({title,text:full}); onDone&&onDone(); return; }
   }catch(e){ if(e&&(e.name==='AbortError'||/cancel/i.test(e.message||''))) return; }
   try{ await navigator.clipboard.writeText(full); toast('Invite message copied. Paste it into a text or post.'); onDone&&onDone(); }catch(e){ toast('Sharing is not available here.'); }
@@ -3375,7 +3435,7 @@ function statTiles(g,y,tiles){ const w=(936-24*(tiles.length-1))/tiles.length;
   tiles.forEach(([v,l],i)=>{ const x=72+i*(w+24); g.fillStyle='rgba(255,255,255,.07)'; rr(g,x,y,w,200,28); g.fill();
     g.fillStyle='#fff'; g.font='800 96px "Barlow Condensed", sans-serif'; g.fillText(String(v),x+32,y+116);
     g.fillStyle='rgba(255,255,255,.65)'; g.font='600 30px "IBM Plex Sans", sans-serif'; g.fillText(l,x+32,y+166); }); }
-async function shareCanvas(c,text,title){ let data; try{ data=c.toDataURL('image/png'); }catch(e){ console.warn('share image',e); return shareText(text,title); } const FS=NP('Filesystem'), Sh=NP('Share'); const full=text+' '+STORE_URL;
+async function shareCanvas(c,text,title){ let data; try{ data=c.toDataURL('image/png'); }catch(e){ console.warn('share image',e); return shareText(text,title); } const FS=NP('Filesystem'), Sh=NP('Share'); const full=text+' '+myLink();
   try{
     if(FS&&Sh){ const r=await FS.writeFile({path:'bellforge-share.png',data:data.split(',')[1],directory:'CACHE'}); await Sh.share({title,text:full,files:[r.uri],dialogTitle:title}); track('share_image',{kind:title}); return; }
     const blob=await (await fetch(data)).blob(); const file=new File([blob],'bellforge.png',{type:'image/png'});
@@ -3511,6 +3571,7 @@ const ACT={
   idecline:async b=>{ const id=b.dataset.id; const {error}=await sb.from('challenge_invites').update({status:'declined'}).eq('challenge_id',id).eq('invitee',uid()); if(error) return toast(friendlyErr(error));
     CL.invIn.forEach(i=>{ if(i.challenge_id===id) i.status='declined'; }); route(); toast('Invite declined'); },
   celebclose:()=>{ document.querySelectorAll('.celeb').forEach(x=>x.remove()); },
+  tjoin:b=>{ document.querySelectorAll('#teammodal').forEach(x=>x.remove()); joinCloud(b.dataset.id,+b.dataset.t); },
   cstart:b=>chalGo(b.dataset.id),
   shareprog:()=>shareProgress(),
   sharedone:b=>{ shareDone(+b.dataset.i); },
@@ -3532,7 +3593,7 @@ const ACT={
     try{ if(i.immediateUpdateAllowed) await AU.performImmediateUpdate(); else await AU.openAppStore(); }catch(e){ try{ await AU.openAppStore(); }catch(_){} } },
   laterupdate:()=>{ const b=$('#updbar'); if(b) b.remove(); },
   hasbell:()=>{ S.prefs.hasBell=true; save(); route(); toast('Kettlebell workouts are back on your Today screen'); },
-  invite:b=>{ const c=b.dataset.c; const me=signedIn()?` Add me: @${CL.profile.username}.`:''; shareText(`${c?`Join my "${c}" challenge on BellForge!`:"I'm training with BellForge: kettlebell workouts with muscle maps, classic workouts and challenges."}${me} Get it here:`,'Invite friends to BellForge',()=>{ S.invites=(S.invites||0)+1; S.feed.unshift({t:Date.now(),txt:'You shared an invite'}); save(); route(); }); },
+  invite:b=>{ const c=b.dataset.c, cid=b.dataset.id; const me=signedIn()?` Add me: @${CL.profile.username}.`:''; shareText(`${c?`Join my "${c}" challenge on BellForge!`:"I'm training with BellForge: kettlebell workouts with muscle maps, classic workouts and challenges."}${me} Tap to join:`,'Invite friends to BellForge',()=>{ S.invites=(S.invites||0)+1; S.feed.unshift({t:Date.now(),txt:'You shared an invite'}); save(); route(); },cid&&signedIn()?linkFor({c:cid,u:CL.profile.username}):null); },
   shareworkout:()=>{ const h=S.history[S.history.length-1]; if(!h) return; shareText(`I just finished ${h.name||'a workout'} on BellForge${h.rounds?`: ${h.rounds} rounds`:h.secs?` in ${mmssLong(h.secs)}`:''}. ${streak()>1?`${streak()}-day streak. `:''}${signedIn()?`Add me: @${CL.profile.username}. `:''}Train with me:`,'Share your workout'); },
   wauth:b=>{ UI.wauth=true; UI.authMode=b.dataset.m; UI.authErr=''; route(); },
   wback:()=>{ UI.wauth=false; UI.authErr=''; route(); },
@@ -3544,7 +3605,7 @@ const ACT={
   setupsignin:()=>{ UI.setupSignin=true; UI.authErr=''; route(); },
   setupback:()=>{ UI.setupSignin=false; UI.authErr=''; route(); },
   authmode:b=>{ UI.authMode=b.dataset.m; UI.authErr=''; route(); },
-  refresh:()=>{ CL.pubAt=null; cloudLoad(true); },
+  refresh:()=>{ CL.pubAt=null; CL.suggAt=0; cloudLoad(true); },
   faccept:b=>acceptFriend(b.dataset.id),
   fdecline:b=>dropFriend(b.dataset.id,'Request declined'),
   fcancel:b=>dropFriend(b.dataset.id,'Request cancelled'),
@@ -3630,6 +3691,7 @@ document.addEventListener('submit',e=>{
         if(cf&&nc&&!CL.noInv){ sendInvites(nc.id,[cf]).then(()=>{ toast(`Challenge sent to ${pname(cf)}`); postActivity(`Challenged ${pname(cf)} to ${nc.name}`,null,'challenge'); route(); }).catch(err=>chalProblem(`${pname(cf)} wasn't invited`,`Your challenge started, but the invite didn't go out: ${friendlyErr(err)}`,nc.id)); }
         else if(CL.friends.length&&!CL.noInv&&nc){ toast('Challenge started. Pick friends to invite.'); setTimeout(()=>invitePicker(nc.id),350); } else toast('Challenge started. Your friends can join it now.');
         setTimeout(()=>celebrate(checkBadges()),1600); }).catch(err=>{ S.contests.unshift(c); save(); route(); chalProblem("Your friends can't see this challenge yet",`It couldn't be sent: ${friendlyErr(err)} It's saved on this phone only, so nobody else can join. Try again when you're back online.`); }); return; }
+    if(VS(c)) return chalProblem('Team battles need an account','Create a free account on the Social tab and add some friends, so there are people to fill both teams.');
     S.contests.unshift(c); save(); route(); chalProblem('Saved on this phone only','You need a free account so friends can see and join your challenges. Create one on the Social tab, then start a new challenge.'); setTimeout(()=>celebrate(checkBadges()),1600); }
   if(f==='auth'){ doAuth(e.target.dataset.mode); return; }
   if(f==='report'){ sendReport(e.target); return; }
@@ -3652,7 +3714,7 @@ if(!S.badgesInit){ checkBadges(); S.badgesInit=true; save(); }
 try{ if(S.profile&&checkQuests().length) save(); }catch(e){}
 applyTheme(); route();
 checkForUpdate(true);
-cloudInit().finally(()=>{ premInit(); trackOpen(); notifInit(); });
+cloudInit().finally(()=>{ premInit(); trackOpen(); notifInit(); linkInit(); });
 })();
 </script>
 </body>
