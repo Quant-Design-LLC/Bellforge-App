@@ -609,7 +609,7 @@ const EX = [
  {id:'sw2',name:'Two-Hand Swing',lv:1,focus:'Conditioning',bells:'both',spr:1.6,per:1.8,frames:[['HINGE_HIGH','HIKE'],['STAND','FRONT']],
   cues:['Hike the bell high between your thighs','Snap the hips forward; arms only guide','Bell floats to chest height, body forms a plank'],miss:['Lifting with the shoulders','Squatting instead of hinging']},
  {id:'halo',name:'Halo',lv:1,focus:'Upper body',bells:'both',spr:3,mode:'loop',per:3.2,frames:[['STAND','H1'],['STAND','H2'],['STAND','H3'],['STAND','H4']],
-  cues:['Hold the bell upside down by the horns','Circle it close around your head','Ribs down, glutes tight; switch direction each set'],miss:['Arching the lower back','Letting the bell drift far from your head']},
+  cues:['Hold the bell upside down by the horns at your chest, elbows in','Circle it tight: forearms brush past your ears','Let it sink low behind your neck, not over the top of your head','Back to your chest. Do every rep one way, then switch'],miss:['Ducking your head instead of moving the bell','Arching your back or flaring your ribs','Wide, loose circles with the elbows out']},
  {id:'carry',name:'Suitcase Carry',lv:1,focus:'Core',bells:'one',unit:'sec',sided:true,per:1.2,frames:[['CARRY_A','HANG'],['CARRY_B','HANG']],
   cues:['Bell at your side, arm long','Stay level: no leaning toward or away','Short, quick, quiet steps'],miss:['Shrugging the loaded shoulder','Leaning away from the bell']},
  {id:'row',name:'Bent-Over Row',lv:1,focus:'Upper body',bells:'one',sided:true,spr:2.5,frames:[['ROW','HANG'],['ROW','ROWUP']],
@@ -697,7 +697,7 @@ const SHOP = {
   blender:{name:'Personal blender',why:'Smoothies and protein pancake batter in under a minute.',q:'personal blender smoothie'}
 };
 // Amazon Associates: put your tracking ID here (e.g. 'bellforge-20') once the account is approved. Links and the required disclosure update automatically.
-const AFF_TAG='';
+const AFF_TAG='quantdesign-20';
 const shopUrl = k => 'https://www.amazon.com/s?k='+encodeURIComponent(SHOP[k].q)+(AFF_TAG?'&tag='+encodeURIComponent(AFF_TAG):'');
 const shopBtn = k => `<a class="btn sm" href="${shopUrl(k)}" target="_blank" rel="noopener">Shop ${esc(SHOP[k].name.toLowerCase())}</a>`;
 function gearPanel(){
@@ -745,7 +745,7 @@ const MUSC = {
  dl:[['Glutes','Hamstrings','Lower back'],['Quads','Traps','Forearms']],
  gs:[['Quads','Glutes'],['Adductors','Abs','Upper back']],
  sw2:[['Glutes','Hamstrings','Lower back'],['Quads','Core','Grip']],
- halo:[['Shoulders'],['Triceps','Upper back','Obliques']],
+ halo:[['Shoulders','Triceps'],['Upper back','Lats','Abs','Obliques']],
  carry:[['Obliques','Grip'],['Traps','Glutes','Abs']],
  row:[['Lats','Mid back'],['Biceps','Rear delts','Lower back']],
  fp:[['Chest','Triceps'],['Front delts','Abs']],
@@ -849,7 +849,7 @@ Object.assign(MUSC,NEW_MUSC);
 EX.forEach(e=>{ e.prim=MUSC[e.id][0]; e.sec=MUSC[e.id][1]; e.img='img/'+e.id+'.jpg'; });
 const EXM = Object.fromEntries(EX.map(e=>[e.id,e]));
 const pic = exId => { const e=EXM[exId]; return `<div class="pic"><img src="${e.img}" alt="${esc(e.name)}, with working muscles highlighted" loading="lazy" onerror="this.style.display='none';this.parentNode.classList.add('noimg')"></div>`; };
-const DEMO_VIDS = new Set(["ap",  "bd",  "bear",  "bp",  "bpis",  "bsq",  "bss",  "bst",  "buc",  "calf",  "carry",  "cc",  "chp",  "cob",  "coss",  "crc",  "crr",  "cur",  "db",  "dfs",  "dip",  "dl",  "fp",  "frog",  "fss",  "gb",  "grow",  "gs",  "gsp",  "hfs",  "hh",  "hms",  "hspu",  "ir",  "js",  "kht",  "ls",  "lu",  "mc",  "nc",  "pig",  "pis",  "pk",  "pl",  "pp",  "ppu",  "pr",  "pu",  "pup",  "rkc",  "rl",  "row",  "rr",  "rt",  "shr",  "sld",  "sots",  "sp",  "ssp",  "stp",  "sumo",  "sup",  "tgu",  "th",  "tkp",  "tob",  "wgs",  "wsit"]);
+const DEMO_VIDS = new Set(["ap",  "bd",  "bear",  "bp",  "bpis",  "bsq",  "bss",  "bst",  "buc",  "calf",  "carry",  "cc",  "chp",  "cob",  "coss",  "crc",  "crr",  "cur",  "db",  "dfs",  "dip",  "dl",  "fp",  "frog",  "fss",  "gb",  "grow",  "gs",  "gsp",  "hfs",  "hh",  "hms",  "hspu",  "ir",  "js",  "kht",  "ls",  "lu",  "mc",  "nc",  "pig",  "pis",  "pk",  "pl",  "pp",  "ppu",  "pr",  "pu",  "pup",  "rkc",  "rl",  "row",  "rr",  "rt",  "shr",  "sld",  "sots",  "sp",  "ssp",  "stp",  "sumo",  "sup",  "tgu",  "th",  "tkp",  "tob",  "wgs",  "wsit",  "halo",  "lat"]);
 const demoOK = () => !(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) && ((S.prefs||{}).demoVid!==false);
 const demo = exId => { const e=EXM[exId]; if(!e||!DEMO_VIDS.has(exId)||!demoOK()) return pic(exId);
   return `<div class="pic vid"><video autoplay muted loop playsinline preload="metadata" poster="moves/${exId}.jpg" aria-label="${esc(e.name)} form demo"><source src="moves/${exId}.mp4" type="video/mp4" onerror="const d=this.closest('.pic');if(d&&window.__bfPic)d.outerHTML=window.__bfPic('${exId}')"></video></div>`; };
