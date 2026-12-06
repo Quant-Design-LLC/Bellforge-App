@@ -230,6 +230,7 @@ body.tvmode #main,body.tvmode nav,body.tvmode .side{display:none}
 @keyframes fadeIn{0%{opacity:0}100%{opacity:1}}
 .rlegend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 4px;font-size:13px}
 .rlegend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
+.gear.gearshop{background:var(--accent);border-color:var(--accent);color:#fff}
 .gear{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);flex:0 0 auto}
 .av-img{border-radius:50%;object-fit:cover;display:inline-block;flex:0 0 auto;background:#000}
 .avbtn{border:0;background:none;padding:0;border-radius:50%;box-shadow:0 0 0 2px var(--accent),0 0 18px -2px rgba(255,106,26,.55);line-height:0}
@@ -1608,7 +1609,7 @@ function byLine(w){ if(!w.by) return w.ownCloud?'By you':''; return `By <button 
 function cmCard(w){ return `<article class="wcard ${LV[w.lv].cls}">
     <div class="thumb">${pic(w.items[0].ex)}</div>
     <div><div class="code">${esc(w.code)}</div><h3>${esc(w.name)}</h3>
-      <div class="meta">${LV[w.lv].name} · ${FMT[w.fmt].name} · ${w.dur} min${w.bw?' · No bell':''}</div>
+      <div class="meta">${LV[w.lv].name} · ${FMT[w.fmt].name} · ${w.dur} min · ${kcalShort(w)}${w.bw?' · No bell':''}</div>
       ${w.by||w.ownCloud?`<div class="small" style="margin-top:4px">${byLine(w)}</div>`:''}
       <div class="moves">${w.items.map(i=>esc(EXM[i.ex].name)).join(' · ')}</div>
       ${w.cid?`<div class="small muted num" style="margin-top:4px">${w.done} done it · ${w.saves} saved</div>`:''}</div>
@@ -1625,7 +1626,7 @@ function vMine(){ UI.cm=UI.cm||{tab:'pop',q:''}; const L=mywList().map(d=>myW(d.
     <div id="clist" class="cards"></div>`; }
 function cmCardMine(w){ const vis=w.vis==='public'?'Public':w.vis==='friends'?'Friends':'Only you'; return `<article class="wcard ${LV[w.lv].cls}">
     <div class="thumb">${pic(w.items[0].ex)}</div>
-    <div><div class="code">${esc(w.code)} · ${vis}</div><h3>${esc(w.name)}</h3><div class="meta">${LV[w.lv].name} · ${FMT[w.fmt].name} · ${w.dur} min</div>
+    <div><div class="code">${esc(w.code)} · ${vis}</div><h3>${esc(w.name)}</h3><div class="meta">${LV[w.lv].name} · ${FMT[w.fmt].name} · ${w.dur} min · ${kcalShort(w)}</div>
       <div class="moves">${w.items.map(i=>esc(EXM[i.ex].name)).join(' · ')}</div>${w.cid?`<div class="small muted num" style="margin-top:4px">${w.done} done it · ${w.saves} saved</div>`:''}</div>
     <div class="acts"><button class="btn sm" data-act="bdedit" data-id="${w.id}">Edit</button><button class="btn sm" data-act="wshare" data-id="${w.id}">Share</button><button class="btn sm pri" data-act="start" data-id="${w.id}">Start</button></div></article>`; }
 
@@ -2150,6 +2151,19 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 
 /* ---------- XP, levels & badges ---------- */
 const xpFor=h=>50+10*Math.min(60,h.min||0);
+// Estimated calories: MET x body weight x hours. Weight comes from the meal planner (170 lb if never set).
+const metFor=o=>(o.mob||o.fmt==='mobility')?2.5:o.bw?6:['tabata','amrap','emom'].includes(o.fmt)?9:8;
+const bodyLb=()=>(S.meal&&+S.meal.lbs)||170;
+const kcalFor=h=>Math.round(metFor(h)*bodyLb()*0.4536*(h.secs?h.secs/3600:(h.min||0)/60));
+const kcalOf=w=>metFor(w)*bodyLb()*0.4536*(w.dur||0)/60;
+const kcalShort=w=>`≈${Math.round(kcalOf(w)/10)*10} cal`;
+const kcalRange=w=>{ const k=kcalOf(w); return `${Math.round(k*0.85/10)*10}–${Math.round(k*1.15/10)*10}`; };
+function calPanel(){ if(!S.history.length) return ''; const m=weekKey(); const wk=S.history.filter(h=>h.d>=m).reduce((a,h)=>a+kcalFor(h),0), all=S.history.reduce((a,h)=>a+kcalFor(h),0);
+  const wks=weeksBack(8), vals=wks.map(w=>{ const a=iso(w), b=iso(addDays(w,6)); return S.history.filter(h=>h.d>=a&&h.d<=b).reduce((s,h)=>s+kcalFor(h),0); }), max=Math.max(100,...vals);
+  return `<div class="panel" style="margin-bottom:16px"><div class="row between" style="flex-wrap:wrap;gap:8px"><h3>Calories burned <span class="small muted" style="font-weight:400">(estimated)</span></h3></div>
+    <div class="row" style="gap:28px;margin-top:8px;flex-wrap:wrap"><div><div class="lbl">This week</div><div class="big num">${wk.toLocaleString()}<small> cal</small></div></div><div><div class="lbl">All time</div><div class="big num">${all.toLocaleString()}<small> cal</small></div></div></div>
+    <svg viewBox="0 0 ${vals.length*24} 64" class="mini" preserveAspectRatio="none" aria-hidden="true" style="margin-top:10px">${vals.map((v,i)=>{ const h=Math.max(v?4:2,v/max*56); return `<rect x="${i*24+5}" y="${60-h}" width="14" height="${h}" rx="4" class="${i===7?'cur':''} ${v?'':'zero'}"/>`; }).join('')}</svg>
+    <p class="small muted" style="margin-top:6px">Last 8 weeks. Based on workout type, length and your weight (${bodyLb()} lb). <button class="backlink" data-act="nav" data-v="meals" style="color:var(--accent)">Update your weight in Meals</button></p></div>`; }
 const weekKey=()=>iso(monday(TODAY));
 const bonusXP=since=>(S.bonus||[]).filter(b=>!since||b.d>=since).reduce((a,b)=>a+b.xp,0);
 const totalXP=()=>S.history.reduce((a,h)=>a+xpFor(h),0)+bonusXP();
@@ -2200,7 +2214,7 @@ function prPanel(){ const r=prStats(S.history); const rows=Object.values(r).filt
 /* ---------- Celebrations: confetti, a fanfare and a card for level-ups, badges, quests and records ---------- */
 function celebrateCard(ev){ if(!ev.length) return; const box=document.createElement('div'); box.className='celeb'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Celebration');
   const lv=ev.find(e=>e.kind==='level'), dn=ev.find(e=>e.kind==='done'), xp=ev.reduce((a,e)=>a+(e.xp||0),0), rows=ev.filter(e=>e.kind!=='level'&&e.kind!=='done');
-  const dline=dn?`${esc(dn.title)} · ${dn.min} min${dn.gain?` · <b style="color:var(--accent)">+${dn.gain} XP</b>`:''}`:'';
+  const dline=dn?`${esc(dn.title)} · ${dn.min} min${dn.kcal?` · ≈${dn.kcal} cal`:''}${dn.gain?` · <b style="color:var(--accent)">+${dn.gain} XP</b>`:''}`:'';
   box.innerHTML=`<canvas class="confetti"></canvas><div class="celeb-card">
     ${dn?hypeBlock(hypeWord(dn,lv,rows)):''}
     ${lv?`${dn?'':`<div class="celeb-emblem num">${lv.L}</div>`}<h2>Level ${lv.L}!</h2><p class="muted">${rankFor(lv.L)!==rankFor(lv.L-1)?`New rank: <b>${esc(rankFor(lv.L))}</b>`:`${esc(rankFor(lv.L))} · ${levelFor(totalXP()).toNext.toLocaleString()} XP to level ${lv.L+1}`}</p>${dn?`<p class="small" style="margin-top:4px">Workout complete: ${dline}</p>`:''}`
@@ -2427,7 +2441,7 @@ function vToday(){
   const pick=todaysPick(); const st=streak(); const wk=weekDays(); const done=new Set(S.history.map(h=>h.d));
   const weekCount=sessionsBetween(iso(wk[0]),iso(wk[6])).length; const left=S.prefs.goal-weekCount;
   return `
-  <div class="head" style="flex-wrap:nowrap;align-items:flex-start"><div class="row" style="gap:12px;flex-wrap:nowrap;min-width:0"><button class="avbtn" data-act="nav" data-v="progress" aria-label="Your dashboard">${avatar(uid()||'me',52)}</button><div><h1>${greet()}, ${esc(S.profile.name)}</h1><p class="sub">${TODAY.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}<button class="lvchip" data-act="nav" data-v="progress">Level ${levelFor(totalXP()).L} · ${rankFor(levelFor(totalXP()).L)}</button></p></div></div><span class="row" style="gap:8px;flex-wrap:nowrap"><button class="gear" data-act="nav" data-v="gear" aria-label="Gear shop">${BAG}</button><button class="gear" data-act="nav" data-v="settings" aria-label="Settings">${GEAR}</button></span></div>
+  <div class="head" style="flex-wrap:nowrap;align-items:flex-start"><div class="row" style="gap:12px;flex-wrap:nowrap;min-width:0"><button class="avbtn" data-act="nav" data-v="progress" aria-label="Your dashboard">${avatar(uid()||'me',52)}</button><div><h1>${greet()}, ${esc(S.profile.name)}</h1><p class="sub">${TODAY.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}<button class="lvchip" data-act="nav" data-v="progress">Level ${levelFor(totalXP()).L} · ${rankFor(levelFor(totalXP()).L)}</button></p></div></div><span class="row" style="gap:8px;flex-wrap:nowrap"><button class="gear gearshop" data-act="nav" data-v="gear" aria-label="Gear shop">${BAG}</button><button class="gear" data-act="nav" data-v="settings" aria-label="Settings">${GEAR}</button></span></div>
   ${(()=>{ const iv=pendingInv(); return iv.length?`<div class="panel invp" style="margin-bottom:16px"><span class="lbl">Challenge invite${iv.length>1?'s':''}</span>${inviteRows(iv.slice(0,3))}</div>`:''; })()}
   ${premTodayCard()}
   ${notifTodayCard()}
@@ -2442,7 +2456,7 @@ function vToday(){
         <p class="small muted" style="margin-top:10px">${left<=0?'Weekly goal hit. Anything more is a bonus.':`${left} more workout${left===1?'':'s'} to hit your weekly goal.`}</p>
       </div>
       <div class="panel">
-        <div class="row between"><span class="lbl">${pick.bw?"Today's workout · no bell needed":"Today's workout"}</span><span class="small muted">${esc(COLM[pick.col].name)} · ${FMT[pick.fmt].name} · ${pick.dur} min</span></div>
+        <div class="row between"><span class="lbl">${pick.bw?"Today's workout · no bell needed":"Today's workout"}</span><span class="small muted">${esc(COLM[pick.col].name)} · ${FMT[pick.fmt].name} · ${pick.dur} min · ${kcalShort(pick)}</span></div>
         <div style="margin-top:10px">${pic(pick.items[0].ex)}</div>
         <h2 style="margin-top:12px">${esc(pick.name)}</h2>
         <p class="small muted" style="margin-top:4px">${pick.items.map(i=>esc(EXM[i.ex].name)).join(' · ')}</p>
@@ -2512,7 +2526,7 @@ function card(w){
   return `<article class="wcard ${LV[w.lv].cls}">
     <div class="thumb">${pic(w.items[0].ex)}</div>
     <div><div class="code">${w.code}</div><h3>${esc(w.name)}</h3>
-      <div class="meta">${w.classic?esc(w.credit)+' · ':''}${w.mob?'All levels · ':LV[w.lv].name+' · '}${w.col&&UI.filters.view!=='cols'?esc(COLM[w.col].name)+' · ':''}${w.classic||w.mob?'':FMT[w.fmt].name+' · '}${w.dur} min${w.mob?' · '+esc(w.focus):''}</div>
+      <div class="meta">${w.classic?esc(w.credit)+' · ':''}${w.mob?'All levels · ':LV[w.lv].name+' · '}${w.col&&UI.filters.view!=='cols'?esc(COLM[w.col].name)+' · ':''}${w.classic||w.mob?'':FMT[w.fmt].name+' · '}${w.dur} min · ${kcalShort(w)}${w.mob?' · '+esc(w.focus):''}</div>
       ${tags.length||(w.items.some(i=>EXM[i.ex].needsBuy)&&!S.prefs.bar)?`<div class="row" style="gap:6px;margin-top:6px">${tags.map(t=>`<span class="chip">${t}</span>`).join('')}${w.items.some(i=>EXM[i.ex].needsBuy)&&!S.prefs.bar?'<span class="chip pill-warn">No bar: pull-ups swapped for table rows</span>':''}</div>`:''}
       <div class="moves">${w.items.map(i=>esc(EXM[i.ex].name)).join(' · ')}</div></div>
     <div class="acts"><button class="btn sm" data-act="open" data-id="${w.id}">Form guide</button><button class="btn sm" data-act="save" data-id="${w.id}" aria-pressed="${sv}">${sv?'Saved':'Save offline'}</button><button class="btn sm pri" data-act="start" data-id="${w.id}">Start</button></div>
@@ -2546,6 +2560,7 @@ function vDetail(w0){
           <div><span>Level</span><b><span class="chip lvchip ${LV[w.lv].cls}" style="font-size:13px">${LV[w.lv].name}</span></b></div>
           <div><span>Format</span><b>${w.classic?'Kettlebell classic':w.mob?'Stretch & mobility':FMT[w.fmt].name}</b></div>
           <div><span>Time</span><b class="num">${w.dur} min</b></div>
+          <div><span>Calories (est.)</span><b class="num">${kcalRange(w)}</b></div>
           ${w.mob?`<div><span>Focus</span><b>${esc(w.focus)}</b></div>`:''}
           ${w.bw?`<div><span>Uses</span><b>${w.gear.length?esc(w.gear.map(g=>g==='Pull-up bar'&&!S.prefs.bar?'Sturdy table (bar optional)':g).join(', ')):'Nothing'}</b></div>`:`<div><span>${bells.length?'Your bells':'Suggested bell'}</span><b>${bells.length?bells.join(' · ')+' '+S.prefs.unit:lvBell(w.lv)+(w.equip==='Double bells'?' × 2':'')}</b></div>`}
         </div>
@@ -2647,8 +2662,9 @@ function finish(){
   const safe=(f,d)=>{ try{ return f(); }catch(e){ console.error('finish extra failed',e); return d; } };
   const prs=safe(newPRs,[]), quests=safe(checkQuests,[]); const lvAfter=levelFor(totalXP()).L, newBadges=safe(checkBadges,[]);
   T.reward={xp:totalXP()-xpBefore, L:lvAfter, up:lvAfter>lvBefore, badges:newBadges, quests, prs};
+  { const last=S.history[S.history.length-1]; if(last) last.xp=T.reward.xp; }
   const shareId=signedIn()&&!CL.noUW&&hw&&hw.custom&&hw.mine&&hw.vis!=='public'&&!(S.cmAsk||{})[hw.id]?hw.id:null;
-  const ev=[{kind:'done',title:T.title,min,wid:typeof T.wid==='number'?T.wid:null,gain:T.reward.xp,mob:!!(hw&&hw.mob),shareId},...(lvAfter>lvBefore?[{kind:'level',L:lvAfter}]:[]),...quests,...newBadges.map(b=>({kind:'badge',title:b.name,b})),...prs]; setTimeout(()=>{ try{ celebrateCard(ev); }catch(e){ console.error('celebration failed',e); } },900);
+  const ev=[{kind:'done',title:T.title,min,wid:typeof T.wid==='number'?T.wid:null,gain:T.reward.xp,kcal:kcalFor(S.history[S.history.length-1]),mob:!!(hw&&hw.mob),shareId},...(lvAfter>lvBefore?[{kind:'level',L:lvAfter}]:[]),...quests,...newBadges.map(b=>({kind:'badge',title:b.name,b})),...prs]; setTimeout(()=>{ try{ celebrateCard(ev); }catch(e){ console.error('celebration failed',e); } },900);
   const done=S.history.filter(h=>!h.sample).length;
   const askReview = done>=3 && !S.reviewAsked;
   if(askReview) S.reviewAsked=true;
@@ -3033,6 +3049,7 @@ function vProgress(){
   return `
   ${dashHero()}
   ${dashTiles()}
+  ${calPanel()}
   <div class="grid g2 dash2">${forgeChart()}${prPanel()}</div>
   ${levelPanel(true)}
   <div class="grid g2" style="margin-bottom:16px">
@@ -3425,7 +3442,7 @@ async function cardCanvas(draw){ const c=document.createElement('canvas'); c.wid
   g.textBaseline='alphabetic'; await draw(g);
   g.fillStyle='rgba(255,255,255,.12)'; g.fillRect(72,1186,936,2);
   g.fillStyle='#fff'; g.font='700 46px "Barlow Condensed", sans-serif'; g.fillText('TRAIN WITH ME ON BELLFORGE',72,1256);
-  g.fillStyle='rgba(255,255,255,.6)'; g.font='500 30px "IBM Plex Sans", sans-serif'; g.fillText('Kettlebell and bodyweight workouts at home',72,1302);
+  g.fillStyle='rgba(255,255,255,.6)'; g.font='500 30px "IBM Plex Sans", sans-serif'; g.fillText('Free on the App Store and Google Play',72,1302);
   return c; }
 function rr(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
 function wrapLines(g,text,max,lines){ const words=String(text).split(/\s+/); const out=[]; let cur='';
@@ -3436,20 +3453,23 @@ function statTiles(g,y,tiles){ const w=(936-24*(tiles.length-1))/tiles.length;
     g.fillStyle='#fff'; g.font='800 96px "Barlow Condensed", sans-serif'; g.fillText(String(v),x+32,y+116);
     g.fillStyle='rgba(255,255,255,.65)'; g.font='600 30px "IBM Plex Sans", sans-serif'; g.fillText(l,x+32,y+166); }); }
 async function shareCanvas(c,text,title){ let data; try{ data=c.toDataURL('image/png'); }catch(e){ console.warn('share image',e); return shareText(text,title); } const FS=NP('Filesystem'), Sh=NP('Share'); const full=text+' '+myLink();
+  try{ await navigator.clipboard.writeText(full); toast('Caption copied. Paste it into your post.'); }catch(e){}
   try{
     if(FS&&Sh){ const r=await FS.writeFile({path:'bellforge-share.png',data:data.split(',')[1],directory:'CACHE'}); await Sh.share({title,text:full,files:[r.uri],dialogTitle:title}); track('share_image',{kind:title}); return; }
     const blob=await (await fetch(data)).blob(); const file=new File([blob],'bellforge.png',{type:'image/png'});
     if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title,text:full}); track('share_image',{kind:title}); return; }
   }catch(e){ if(e&&(e.name==='AbortError'||/cancel/i.test(e.message||''))) return; console.warn('share',e); }
   const a=document.createElement('a'); a.href=data; a.download='bellforge.png'; document.body.appendChild(a); a.click(); a.remove(); toast('Image saved. Post it from your photos.'); }
-async function shareDone(i){ const h=S.history[i]; if(!h) return; document.querySelectorAll('.celeb').forEach(x=>x.remove()); toast('Making your image…');
-  const st=streak(), L=levelFor(totalXP()).L;
+async function shareDone(i){ const h=S.history[i]; if(!h) return; document.querySelectorAll('.celeb').forEach(x=>x.remove()); toast('Making your post…');
+  const st=streak(), L=levelFor(totalXP()).L, xp=h.xp||xpFor(h), kcal=kcalFor(h), mob=h.fmt==='mobility';
   const c=await cardCanvas(g=>{
-    g.fillStyle='#eb6834'; g.font='800 56px "Barlow Condensed", sans-serif'; g.fillText(h.fmt==='mobility'?'SESSION COMPLETE':'WORKOUT COMPLETE',72,330);
-    g.fillStyle='#fff'; g.font='800 128px "Barlow Condensed", sans-serif'; const ls=wrapLines(g,String(h.name||'Workout').toUpperCase(),936,3); ls.forEach((ln,k)=>g.fillText(ln,72,460+k*124));
-    const ty=Math.max(640,460+(ls.length-1)*124+110); statTiles(g,ty,[[h.min,'minutes'],[st,'day streak'],[L,'level']]);
-    g.fillStyle='rgba(255,255,255,.7)'; g.font='500 34px "IBM Plex Sans", sans-serif'; g.fillText(`${rankFor(L)} · ${fromIso(h.d).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}`,72,ty+290); });
-  shareCanvas(c,`Just finished ${h.name} on BellForge: ${h.min} min${st>1?`, ${st}-day streak`:''}.`,'Share your workout'); }
+    g.fillStyle='#eb6834'; g.font='800 56px "Barlow Condensed", sans-serif'; g.fillText(mob?'SESSION COMPLETE':'WORKOUT COMPLETE',72,330);
+    g.fillStyle='#fff'; g.font='800 120px "Barlow Condensed", sans-serif'; const ls=wrapLines(g,String(h.name||'Workout').toUpperCase(),936,2); ls.forEach((ln,k)=>g.fillText(ln,72,450+k*116));
+    const ty=450+(ls.length-1)*116+80; statTiles(g,ty,[[h.min,'minutes'],['+'+xp,'XP earned'],[kcal,'calories*']]);
+    statTiles(g,ty+224,[[st,'day streak'],[L,'level · '+rankFor(L).toLowerCase()],[S.history.length,'workouts']]);
+    g.fillStyle='rgba(255,255,255,.55)'; g.font='500 26px "IBM Plex Sans", sans-serif'; g.fillText(`${fromIso(h.d).toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})} · *estimated`,72,ty+484); });
+  const cap=`Just finished ${h.name} on BellForge 💪\n⏱ ${h.min} min · ⚡ +${xp} XP · 🔥 about ${kcal} calories${st>1?` · ${st}-day streak`:''}\nTrain with me:`;
+  shareCanvas(c,cap,'Share your workout'); }
 async function shareProgress(){ toast('Making your image…'); const st=streak(), L=levelFor(totalXP()).L, tot=S.history.length;
   const wk=weekDays(), wn=sessionsBetween(iso(wk[0]),iso(wk[6])).length, mins=S.history.reduce((a,h)=>a+h.min,0);
   const wks=weeksBack(12), vals=wks.map(w=>sessionsBetween(iso(w),iso(addDays(w,6))).length), top=Math.max(1,...vals);
@@ -3459,7 +3479,9 @@ async function shareProgress(){ toast('Making your image…'); const st=streak()
     statTiles(g,600,[[st,'day streak'],[wn,'this week'],[tot,'workouts']]);
     g.fillStyle='rgba(255,255,255,.65)'; g.font='600 30px "IBM Plex Sans", sans-serif'; g.fillText(`Last 12 weeks · ${mins.toLocaleString()} minutes trained`,72,880);
     const bw=56, gap=(936-12*bw)/11; vals.forEach((v,k)=>{ const h=v?Math.max(16,Math.round(220*v/top)):6; g.fillStyle=v?(k===11?'#eb6834':'rgba(235,104,52,.6)'):'rgba(255,255,255,.15)'; rr(g,72+k*(bw+gap),1140-h,bw,h,Math.min(10,h/2)); g.fill(); }); });
-  shareCanvas(c,`Level ${L} on BellForge: ${tot} workouts${st>1?`, ${st}-day streak`:''}.`,'Share your progress'); }
+  shareCanvas(c,`Level ${L} (${rankFor(L)}) on BellForge 💪
+${tot} workouts · ${mins.toLocaleString()} minutes${st>1?` · ${st}-day streak`:''}
+Train with me:`,'Share your progress'); }
 /* ---------- events ---------- */
 const ACT={
   nav:b=>{ location.hash=b.dataset.v; },
