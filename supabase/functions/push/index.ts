@@ -1,6 +1,7 @@
 // BellForge push sender. Database triggers (supabase/migrate-1.0.25.sql and 1.0.26) call it when someone
 // is invited to a challenge, gets or accepts a friend request, joins your challenge, when a friend
-// finishes a workout or gives kudos, and on Sunday evenings for the weekly league recap.
+// finishes a workout or gives kudos, when someone joins your group or posts a group challenge,
+// and on Sunday evenings for the weekly league recap (friends, plus one group recap).
 //
 // Secrets (Supabase > Edge Functions > Secrets), never in this repo:
 //   PUSH_WEBHOOK_SECRET  the value the 1.0.25 SQL printed
@@ -119,9 +120,10 @@ async function friendsOf(id: string): Promise<string[]> {
   return (data || []).map((f: { requester: string; addressee: string }) => (f.requester === id ? f.addressee : f.requester));
 }
 // Optional alerts respect each person's settings (no row = everything on).
-async function wants(ids: string[], pref: "friend_workouts" | "kudos" | "weekly"): Promise<string[]> {
+async function wants(ids: string[], pref: "friend_workouts" | "kudos" | "weekly" | "groups"): Promise<string[]> {
   if (!ids.length) return [];
-  const { data } = await db.from("notif_prefs").select(`user_id,${pref}`).in("user_id", ids);
+  const { data, error } = await db.from("notif_prefs").select(`user_id,${pref}`).in("user_id", ids);
+  if (error) return pref === "groups" ? ids : [];
   const off = new Set((data || []).filter((r: Record<string, unknown>) => r[pref] === false).map((r: Record<string, unknown>) => r.user_id as string));
   return ids.filter((id) => !off.has(id));
 }
@@ -136,6 +138,11 @@ const ord = (n: number) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "
 const KUDOS: Record<string, string> = { fire: "sent you fire", muscle: "flexed on your workout", clap: "gave you a round of applause" };
 
 type Ev = { table: string; type: string; record: any; old_record: any };
+async function group(id: string) {
+  const { data } = await db.from("groups").select("id,name,emoji,owner").eq("id", id).maybeSingle();
+  return data as { id: string; name: string; emoji: string; owner: string } | null;
+}
+const gname = (g: { name: string; emoji: string }) => `${g.emoji} ${g.name}`;
 
 // Decide who hears about this change, and what it says.
 async function messagesFor(ev: Ev): Promise<Msg[]> {
@@ -152,6 +159,28 @@ async function messagesFor(ev: Ev): Promise<Msg[]> {
   if (ev.table === "friendships" && ev.type === "UPDATE" && o.status === "pending" && r.status === "accepted") {
     return [{ to: r.requester, from: r.addressee, title: `${await personName(r.addressee)} accepted your friend request`,
       body: "You're friends now. Send them a challenge.", go: "friends", kind: "friend_accept" }];
+  }
+  if (ev.table === "group_members" && ev.type === "INSERT" && r.role === "member") {
+    // Someone joined your group: at most one alert per group every 6 hours.
+    const g = await group(r.group_id);
+    if (!g || g.owner === r.user_id || !(await wants([g.owner], "groups")).length) return [];
+    if (await sentSince(g.owner, "group_join", 6, g.id)) return [];
+    return [{ to: g.owner, from: r.user_id, title: `${await personName(r.user_id)} joined ${gname(g)}`,
+      body: "Give them kudos on their first workout.", go: `g-${g.id}`, kind: "group_join", ref: g.id }];
+  }
+  if (ev.table === "challenges" && ev.type === "INSERT" && r.group_id) {
+    // A member posted a challenge to the group: tell everyone else (at most 3 of these a day each).
+    const g = await group(r.group_id);
+    if (!g) return [];
+    const { data: ms } = await db.from("group_members").select("user_id").eq("group_id", g.id).limit(500);
+    const who = await personName(r.owner);
+    const out: Msg[] = [];
+    for (const to of await wants((ms || []).map((m: { user_id: string }) => m.user_id).filter((id: string) => id !== r.owner), "groups")) {
+      if ((await sentSince(to, "group_challenge", 24)) >= 3) continue;
+      out.push({ to, from: r.owner, title: `${who} started a challenge in ${gname(g)}`, body: `${r.name}: tap to join and race the group.`,
+        go: `g-${g.id}`, kind: "group_challenge", ref: r.id });
+    }
+    return out;
   }
   if (ev.table === "challenge_members" && ev.type === "INSERT") {
     const c = await challenge(r.challenge_id);
@@ -214,6 +243,39 @@ async function weeklyMessages(): Promise<Msg[]> {
       ? { to: me, from: me, title: `You won your league this week`, body: `${mine.xp.toLocaleString()} XP, ${(mine.xp - next.xp).toLocaleString()} ahead of ${next.name}. New week starts tomorrow.`, go: "friends", kind: "weekly", ref }
       : { to: me, from: me, title: `You finished ${ord(rank)} of ${rows.length} in your league`, body: `${lead.name} won with ${lead.xp.toLocaleString()} XP. New week, new chance, starting tomorrow.`, go: "friends", kind: "weekly", ref });
   }
+  return out.concat(await groupWeekly(new Set(await wants(users, "groups")), ref, thisWeek));
+}
+
+// One group recap per person: their biggest group with at least 3 people and some XP this week.
+async function groupWeekly(users: Set<string>, ref: string, thisWeek: (d: string | null) => boolean): Promise<Msg[]> {
+  const { data: gs, error } = await db.from("groups").select("id,name,emoji").gte("member_count", 3).order("member_count", { ascending: false }).limit(500);
+  if (error || !gs) return [];
+  const done = new Set<string>();
+  const out: Msg[] = [];
+  for (const g of gs) {
+    const { data: ms } = await db.from("group_members").select("user_id").eq("group_id", g.id).limit(500);
+    const ids = (ms || []).map((m: { user_id: string }) => m.user_id);
+    const targets = ids.filter((id: string) => users.has(id) && !done.has(id));
+    if (!targets.length) continue;
+    const ps: any[] = [];
+    for (let i = 0; i < ids.length; i += 150) {
+      const { data } = await db.from("profiles").select("id,display_name,username,xp_week,week_start").in("id", ids.slice(i, i + 150));
+      ps.push(...(data || []));
+    }
+    const rows = ps.map((p) => ({ id: p.id, name: p.display_name || "@" + p.username, xp: thisWeek(p.week_start) ? p.xp_week || 0 : 0 }))
+      .sort((a, b) => b.xp - a.xp);
+    if (!rows.length || !rows[0].xp) continue;
+    const podium = rows.slice(0, 3).filter((x) => x.xp > 0).map((x, i) => `${i + 1}. ${x.name}`).join("  ");
+    for (const me of targets) {
+      done.add(me);
+      if (await sentSince(me, "weekly_group", 24 * 6, ref)) continue;
+      const rank = rows.findIndex((x) => x.id === me) + 1;
+      const mine = rows[rank - 1];
+      out.push({ to: me, from: me, title: rank === 1 ? `You won ${gname(g)} this week` : `${gname(g)}: you finished ${ord(rank)} of ${rows.length}`,
+        body: mine && mine.xp ? `${podium}. New week starts tomorrow.` : `${podium}. Get a workout in this week to climb the table.`,
+        go: `g-${g.id}`, kind: "weekly_group", ref });
+    }
+  }
   return out;
 }
 
@@ -259,7 +321,7 @@ Deno.serve(async (req) => {
   const msgs = ev.table === "weekly" ? await weeklyMessages() : await messagesFor(ev);
   let sent = 0;
   for (const m of msgs) {
-    if (!m.to || (m.to === m.from && m.kind !== "weekly")) continue;
+    if (!m.to || (m.to === m.from && !m.kind.startsWith("weekly"))) continue;
     sent += await deliver(m);
   }
   return Response.json({ messages: msgs.length, sent });

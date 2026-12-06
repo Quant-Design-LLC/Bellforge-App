@@ -56,6 +56,9 @@ button{cursor:pointer}
 .invrow input{width:20px;height:20px;accent-color:var(--accent);flex:none}.invrow .who{flex:1;min-width:0;display:flex;flex-direction:column}
 .invp{border-color:var(--accent)}
 .avc{cursor:pointer}
+.grow{all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}.grow:last-child{border-bottom:0}.grow:focus-visible{outline:2px solid var(--accent)}.grow .who{flex:1;min-width:0;display:flex;flex-direction:column}.grow .who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gemo{width:40px;height:40px;border-radius:12px;background:var(--surface-2);border:1px solid var(--line);display:grid;place-items:center;font-size:22px;flex:none}.gemo.big{width:60px;height:60px;border-radius:16px;font-size:32px}
+.gemos{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.gemos label{cursor:pointer;position:relative}.gemos input{position:absolute;opacity:0;pointer-events:none}.gemos span{display:grid;place-items:center;width:42px;height:42px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);font-size:22px}.gemos input:checked+span{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}.gemos input:focus-visible+span{outline:2px solid var(--accent)}
 .plink{all:unset;cursor:pointer;font-weight:600;display:inline}.plink:hover{color:var(--accent)}.plink:focus-visible{outline:2px solid var(--accent)}
 .pcard{max-width:420px;max-height:90vh;overflow:auto}.pav{display:flex;justify-content:center}.pav .av{box-shadow:0 0 0 3px var(--accent),0 0 24px -4px rgba(255,106,26,.6)}
 .pstats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:14px}.pstats>div{background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:8px 4px;display:flex;flex-direction:column;align-items:center}.pstats b{font-size:17px}.pstats span{font-size:10.5px;color:var(--muted);text-align:center}
@@ -1259,12 +1262,12 @@ const W = id => id>=9000 ? (UI.peek||{})[id] : id>=5000 ? myW(id) : WORKOUTS[id-
 /* ---------- Kudos on friends' posts and quick challenge taunts (preset, nothing typed) ---------- */
 const KUDOS=[['fire','🔥'],['muscle','💪'],['clap','👏']];
 const TAUNTS=['Your move.','Catch me if you can.','Is that all you got?','Rematch?','Coming for that top spot.','See you at the top.'];
-async function loadKudos(){ if(!signedIn()||CL.noKudos) return; const ids=CL.acts.map(a=>a.id).filter(x=>typeof x==='number'); if(!ids.length) return;
-  const {data,error}=await sb.from('activity_kudos').select('activity_id,user_id,emoji').in('activity_id',ids.slice(0,150));
+async function loadKudos(list){ if(!signedIn()||CL.noKudos) return; const ids=(Array.isArray(list)?list:CL.acts).map(a=>a.id).filter(x=>typeof x==='number').slice(0,150); if(!ids.length) return;
+  const {data,error}=await sb.from('activity_kudos').select('activity_id,user_id,emoji').in('activity_id',ids);
   if(error){ if(/activity_kudos|schema cache|does not exist/i.test(error.message||'')) CL.noKudos=true; return; }
-  CL.kudos={}; (data||[]).forEach(k=>(CL.kudos[k.activity_id]=CL.kudos[k.activity_id]||[]).push(k)); kudosPaint(); }
+  CL.kudos=CL.kudos||{}; ids.forEach(id=>CL.kudos[id]=[]); (data||[]).forEach(k=>(CL.kudos[k.activity_id]=CL.kudos[k.activity_id]||[]).push(k)); kudosPaint(); }
 function kudosBar(a){ return `<div data-kb="${a.id}">${kudosInner(a)}</div>`; }
-function kudosPaint(){ document.querySelectorAll('[data-kb]').forEach(el=>{ const a=CL.acts.find(x=>String(x.id)===el.dataset.kb); if(a) el.innerHTML=kudosInner(a); }); }
+function kudosPaint(){ document.querySelectorAll('[data-kb]').forEach(el=>{ const a=CL.acts.find(x=>String(x.id)===el.dataset.kb)||gAct(el.dataset.kb); if(a) el.innerHTML=kudosInner(a); }); }
 function kudosInner(a){ if(CL.noKudos||typeof a.id!=='number') return ''; const L=(CL.kudos||{})[a.id]||[]; const own=a.user_id===uid(); const my=(L.find(k=>k.user_id===uid())||{}).emoji;
   if(own){ if(!L.length) return ''; return `<div class="kudos small muted">${KUDOS.map(([k,e])=>{ const n=L.filter(x=>x.emoji===k).length; return n?`<span title="${esc(L.filter(x=>x.emoji===k).map(x=>pname(x.user_id)).join(', '))}">${e} ${n}</span>`:''; }).join(' ')}</div>`; }
   return `<div class="kudos">${KUDOS.map(([k,e])=>{ const n=L.filter(x=>x.emoji===k).length; return `<button class="kbtn" data-act="kudo" data-id="${a.id}" data-k="${k}" aria-pressed="${my===k}" aria-label="${k} kudos">${e}${n?` <span class="num">${n}</span>`:''}</button>`; }).join('')}</div>`; }
@@ -1458,7 +1461,7 @@ async function pushInit(ask){ const P=PNP(); const plat=rcPlatform(); if(!P||!PU
       P.addListener('registration',t=>pushSave(t&&t.value));
       P.addListener('registrationError',e=>console.warn('push registration',e));
       P.addListener('pushNotificationReceived',()=>{ CL.lastLoad=0; cloudLoad(true); });
-      P.addListener('pushNotificationActionPerformed',a=>{ const d=(a&&a.notification&&a.notification.data)||{}; CL.lastLoad=0; cloudLoad(true); const go=['friends','today','workouts'].includes(d.go)?d.go:'friends'; if(location.hash!=='#'+go) location.hash=go; });
+      P.addListener('pushNotificationActionPerformed',a=>{ const d=(a&&a.notification&&a.notification.data)||{}; CL.lastLoad=0; cloudLoad(true); const go=(['friends','today','workouts'].includes(d.go)||/^g-[0-9a-f-]{36}$/.test(d.go||''))?d.go:'friends'; if(/^g-/.test(go)&&CL.gd) delete CL.gd[go.slice(2)]; if(location.hash!=='#'+go) location.hash=go; });
       if(plat==='android'&&P.createChannel) P.createChannel({id:'social',name:'Friends and challenges',description:'Challenge invites, friend requests and people joining your challenges',importance:4}).catch(()=>{}); }
     pushInit.uid=uid(); await P.register(); return true; }catch(e){ console.warn('push',e); return false; } }
 async function pushSave(tok){ if(!tok||!signedIn()) return; S.pushTok=tok; save(); try{ await sb.rpc('register_device',{p_token:tok,p_platform:rcPlatform()}); }catch(e){} }
@@ -1481,10 +1484,10 @@ function notifPanel(){ if(!LNP()) return ''; const R=remPrefs(); const canPush=P
     <label class="f">Remind me at<select data-nf="time" ${R.on?'':'disabled'}>${timeOpts(R.time)}</select></label>
     ${canPush?`<label class="gitem tog" style="font-size:14px"><input type="checkbox" data-nf="push" ${S.pushOn&&signedIn()?'checked':''} ${signedIn()?'':'disabled'}><span>Challenge invites, friend requests and friends joining your challenges${signedIn()?'':' (sign in first)'}</span></label>`:''}
     ${canPush&&S.pushOn&&signedIn()&&!CL.noNP?(()=>{ if(!CL.nprefsAt) setTimeout(loadNPrefs,0); const P=CL.nprefs||{}; const dis=CL.nprefs?'':'disabled';
-      return [['friend_workouts','When a friend finishes a workout (up to 3 a day)'],['kudos','When someone gives you kudos'],['weekly','Sunday recap of your friends\' XP league']].map(([k,l])=>`<label class="gitem tog" style="font-size:14px;padding-left:22px"><input type="checkbox" data-nf="np" data-k="${k}" ${P[k]!==false?'checked':''} ${dis}><span>${l}</span></label>`).join(''); })():''}
+      return [['friend_workouts','When a friend finishes a workout (up to 3 a day)'],['kudos','When someone gives you kudos'],['weekly','Sunday recap of your friends\' XP league'],...(CL.noGroups?[]:[['groups','Groups: new members, group challenges and the Sunday group recap']])].map(([k,l])=>`<label class="gitem tog" style="font-size:14px;padding-left:22px"><input type="checkbox" data-nf="np" data-k="${k}" ${P[k]!==false?'checked':''} ${dis}><span>${l}</span></label>`).join(''); })():''}
     <p class="small muted">The BellForge icon shows a number when invites or friend requests are waiting. Skipped on days you've already trained.</p></div>`; }
 async function loadNPrefs(){ if(!sb||!signedIn()||CL.nprefsAt) return; CL.nprefsAt=Date.now();
-  const {data,error}=await sb.from('notif_prefs').select('friend_workouts,kudos,weekly').eq('user_id',uid()).maybeSingle();
+  const {data,error}=await sb.from('notif_prefs').select('*').eq('user_id',uid()).maybeSingle();
   if(error){ CL.noNP=true; return rerender(['settings']); } CL.nprefs=data||{friend_workouts:true,kudos:true,weekly:true}; rerender(['settings']); }
 function notifTodayCard(){ if(!LNP()||S.notifAsked||remPrefs().on) return ''; if(!S.history.length&&!(signedIn()&&CL.friends.length)) return '';
   return `<div class="panel slim" style="margin-bottom:16px"><div><h3>Want a daily nudge?</h3><p class="small muted" style="margin-top:2px">A reminder at ${fmtTime(remPrefs().time)} on days you haven't trained, plus a heads-up when a friend challenges you.</p></div>
@@ -1791,20 +1794,23 @@ function renderNav(cur){
 function route(){
   document.querySelectorAll('#pwmodal,#bdpick,#wsmodal,#tmodal,#chfmodal').forEach(x=>{ if(!(x.id==='pwmodal'&&UI.pwKeep)) x.remove(); });
   const h=(location.hash||'').slice(1);
-  let view='today', detail=null, prog=null;
+  let view='today', detail=null, prog=null; UI.gview=null;
   if(/^w-\d{1,4}$/.test(h)){ view='workouts'; detail=+h.slice(2); if(!W(detail)) detail=null; }
   else if(/^p-p\d+$/.test(h) && PM[h.slice(2)]){ view='programs'; prog=PM[h.slice(2)]; }
   else if(h==='challenges') view='friends';
+  else if(/^g-[0-9a-f-]{36}$/.test(h)){ view='friends'; UI.gview=h.slice(2); }
+  else if(h==='groups'){ view='friends'; UI.gview='find'; }
   else if(h==='build') view='build';
   else if(h==='timer' || h==='settings' || h==='gear' || VIEWS.some(v=>v[0]===h)) view=h;
-  if(view!=='friends'){ UI.newChal=false; UI.contestDraft=null; UI.showAuth=false; }
+  if(view!=='friends'||UI.gview){ UI.newChal=false; UI.contestDraft=null; if(view!=='friends') UI.showAuth=false; }
+  if(view!=='friends'||UI.gview||(!UI.newChal&&!UI.contestDraft)) UI.chalGroup=null;
   if(sb && !CL.user && !S.guest){ document.body.classList.add('setup-mode'); $('#main').innerHTML=vWelcome(); return; }
   if(!S.profile){ document.body.classList.add('setup-mode'); $('#main').innerHTML=UI.setupSignin?vSetupSignin():vSetup(); return; }
   document.body.classList.remove('setup-mode');
   renderNav(view==='settings'||view==='gear'?'':view==='build'?'workouts':view);
   const main=$('#main');
   document.querySelectorAll('body > .bigv').forEach(x=>x.remove()); if(view!=='timer') document.body.classList.remove('tvmode','tvoff');
-  main.innerHTML = view==='today'?vToday(): view==='build'?vBuild(): view==='workouts'?(detail?vDetail(W(detail)):vWorkouts()): view==='programs'?(prog?vProgram(prog):vPrograms()): view==='timer'?vTimer(): view==='friends'?vFriends(): view==='progress'?vProgress(): view==='settings'?vSettings(): view==='gear'?vGear(): vMeals();
+  main.innerHTML = view==='today'?vToday(): view==='build'?vBuild(): view==='workouts'?(detail?vDetail(W(detail)):vWorkouts()): view==='programs'?(prog?vProgram(prog):vPrograms()): view==='timer'?vTimer(): view==='friends'?(UI.gview?vGroupPage():vFriends()): view==='progress'?vProgress(): view==='settings'?vSettings(): view==='gear'?vGear(): vMeals();
   { const bv=$('#bigv'); if(bv) document.body.appendChild(bv); }
   if(view==='workouts' && !detail) renderList();
   if(view==='workouts' && !detail && UI.filters.view==='mine') loadCommunity(false);
@@ -1826,7 +1832,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- Accounts (Supabase) ---------- */
 const SB_URL='https://kwxwcuvsaldmebqfxwxy.supabase.co', SB_KEY='sb_publishable_SA6pj51ZNUxcN5Wb_LPTOg_-cObg6f2';
-const CL={blocked:[],noBlk:null,user:null,profile:null,friends:[],incoming:[],outgoing:[],people:{},acts:[],chals:[],invIn:[],invOut:[],noInv:null,noPub:null,pub:null,pubQ:'',pubAt:null,loading:false,loaded:false,lastLoad:0,offline:false};
+const CL={groups:[],gd:{},blocked:[],noBlk:null,user:null,profile:null,friends:[],incoming:[],outgoing:[],people:{},acts:[],chals:[],invIn:[],invOut:[],noInv:null,noPub:null,pub:null,pubQ:'',pubAt:null,loading:false,loaded:false,lastLoad:0,offline:false};
 let sb=null;
 try{ if(S.keep===false && localStorage.getItem('bellforge-auth')){ localStorage.removeItem('bellforge-auth'); localStorage.removeItem('bellforge-cloud-cache'); UI.authMode='signin'; UI.wauth=true; } }catch(e){}
 try{ if(window.supabase&&window.supabase.createClient) sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,storageKey:'bellforge-auth'}}); }catch(e){ sb=null; }
@@ -1834,10 +1840,10 @@ const CC_KEY='bellforge-cloud-cache';
 (function restoreCloudCache(){
   try{ const raw=localStorage.getItem('bellforge-auth'); if(raw){ const j=JSON.parse(raw); const u=j&&(j.user||(j.currentSession&&j.currentSession.user)); if(u&&u.id) CL.user=u; } }catch(e){}
   try{ const c=JSON.parse(localStorage.getItem(CC_KEY)||'null');
-    if(CL.user && c && c.uid===CL.user.id && c.profile){ CL.profile=c.profile; CL.people=c.people||{}; CL.people[c.uid]=c.profile; CL.friends=c.friends||[]; CL.incoming=c.incoming||[]; CL.outgoing=c.outgoing||[]; CL.acts=c.acts||[]; CL.chals=c.chals||[]; CL.loaded=true; } }catch(e){}
+    if(CL.user && c && c.uid===CL.user.id && c.profile){ CL.profile=c.profile; CL.people=c.people||{}; CL.people[c.uid]=c.profile; CL.friends=c.friends||[]; CL.incoming=c.incoming||[]; CL.outgoing=c.outgoing||[]; CL.acts=c.acts||[]; CL.chals=c.chals||[]; CL.groups=c.groups||[]; CL.loaded=true; } }catch(e){}
 })();
-function saveCloudCache(){ try{ if(!CL.user||!CL.profile) return; localStorage.setItem(CC_KEY,JSON.stringify({uid:CL.user.id,profile:CL.profile,people:CL.people,friends:CL.friends,incoming:CL.incoming,outgoing:CL.outgoing,acts:CL.acts.slice(0,40),chals:CL.chals})); }catch(e){} }
-function clearCloud(){ Object.assign(CL,{user:null,profile:null,friends:[],incoming:[],outgoing:[],people:{},acts:[],chals:[],loaded:false,offline:false,nprefs:null,nprefsAt:0,sugg:null,suggAt:0}); try{ localStorage.removeItem(CC_KEY); }catch(e){} }
+function saveCloudCache(){ try{ if(!CL.user||!CL.profile) return; localStorage.setItem(CC_KEY,JSON.stringify({uid:CL.user.id,profile:CL.profile,people:CL.people,friends:CL.friends,incoming:CL.incoming,outgoing:CL.outgoing,acts:CL.acts.slice(0,40),chals:CL.chals,groups:CL.groups||[]})); }catch(e){} }
+function clearCloud(){ Object.assign(CL,{user:null,profile:null,friends:[],incoming:[],outgoing:[],people:{},acts:[],chals:[],loaded:false,offline:false,nprefs:null,nprefsAt:0,sugg:null,suggAt:0,groups:[],gd:{},gpubRows:null,gpubQ:null}); try{ localStorage.removeItem(CC_KEY); }catch(e){} }
 const uid=()=>CL.user?CL.user.id:null;
 const signedIn=()=>!!(CL.user&&CL.profile);
 const pname=id=>{ if(id===uid()) return 'You'; const p=CL.people[id]; return p?(p.display_name||'@'+p.username):'A friend'; };
@@ -1845,11 +1851,12 @@ const phandle=id=>{ const p=CL.people[id]; return p?'@'+p.username:''; };
 function stay(){ const y=window.scrollY; route(); window.scrollTo(0,y); }
 let pendLink=null;
 async function handleLink(url){ let q; try{ q=new URL(url).searchParams; }catch(e){ return; }
-  const w=(q.get('w')||'').toUpperCase().replace(/[^0-9A-F]/g,'').slice(0,6), u=(q.get('u')||'').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,20), c=(q.get('c')||'').replace(/[^0-9a-f-]/gi,'').slice(0,36);
-  if(!w&&!u&&!c) return;
+  const w=(q.get('w')||'').toUpperCase().replace(/[^0-9A-F]/g,'').slice(0,6), u=(q.get('u')||'').toLowerCase().replace(/[^a-z0-9_]/g,'').slice(0,20), c=(q.get('c')||'').replace(/[^0-9a-f-]/gi,'').slice(0,36), g=(q.get('g')||'').toUpperCase().replace(/[^0-9A-F]/g,'').slice(0,8);
+  if(!w&&!u&&!c&&!g) return;
   if(!signedIn()){ pendLink=url; toast(sb&&!CL.user?'Sign in or create a free account to open that link':'Opening that link once your account loads…'); return; }
-  track('link_open',{kind:w?'workout':c?'challenge':'profile'});
+  track('link_open',{kind:w?'workout':g?'group':c?'challenge':'profile'});
   if(w) return openCode(w);
+  if(g) return openGroupCode(g);
   if(c){ let ch=CL.chals.find(x=>x.id===c);
     if(!ch){ const {data}=await sb.from('challenges').select('id,owner,name,metric,rule,target,days,start_date,stake,created_at,challenge_members(user_id,score)').eq('id',c).maybeSingle(); if(data){ ch=chalFromRow(data); CL.chals.unshift(ch); } }
     if(ch){ if(contestDays(ch).left<=0) toast(`${ch.name} has already finished`); else if(!ch.joined) toast(`Tap Join on ${ch.name}`); if(location.hash==='#friends') route(); else location.hash='friends'; return; }
@@ -1889,6 +1896,7 @@ async function cloudLoad(force){
     if(CL.noInv==null){ const t=await sb.from('challenge_invites').select('challenge_id').limit(1); CL.noInv=!!t.error; }
     if(CL.noBlk==null){ const t=await sb.from('blocks').select('blocked').limit(1); CL.noBlk=!!t.error; }
     if(CL.noUW==null){ const t=await sb.from('follows').select('followee').limit(1); CL.noUW=!!t.error; }
+    if(CL.noGroups==null){ const t=await sb.from('groups').select('id').limit(1); CL.noGroups=!!t.error; }
     const PC=pcols();
     const {data:prof,error:pe}=await sb.from('profiles').select('id,username,display_name,level,created_at'+(CL.noStats?'':',avatar')+(CL.noPub?'':',is_public,bio')).eq('id',me).maybeSingle(); if(pe) throw pe;
     if(prof&&S.profile){ if(prof.avatar&&!S.profile.avatar){ S.profile.avatar=prof.avatar; save(); } else if(!prof.avatar&&S.profile.avatar&&!CL.noStats) sb.from('profiles').update({avatar:S.profile.avatar}).eq('id',me).then(()=>{}); }
@@ -1896,11 +1904,11 @@ async function cloudLoad(force){
     if(prof){
       const {data:fr,error:fe}=await sb.from('friendships').select('requester,addressee,status,created_at'); if(fe) throw fe;
       const ids=[...new Set(fr.flatMap(f=>[f.requester,f.addressee]).filter(x=>x!==me))];
-      const since=new Date(Date.now()-14*864e5).toISOString();
+      const since=new Date(Date.now()-14*864e5).toISOString(); const fids=[me,...fr.filter(f=>f.status==='accepted').map(f=>f.requester===me?f.addressee:f.requester)];
       const [pp,aa,cc]=await Promise.all([
         ids.length?sb.from('profiles').select(PC).in('id',ids):Promise.resolve({data:[]}),
-        sb.from('activities').select('id,user_id,kind,title,minutes,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(150),
-        sb.from('challenges').select('id,owner,name,metric,rule,target,days,start_date,stake,created_at,challenge_members(user_id,score'+(CL.noDaily?'':',daily')+(CL.noTeam?'':',team')+')').order('created_at',{ascending:false}).limit(60)]);
+        sb.from('activities').select('id,user_id,kind,title,minutes,created_at').in('user_id',fids.slice(0,200)).gte('created_at',since).order('created_at',{ascending:false}).limit(150),
+        sb.from('challenges').select('id,owner,name,metric,rule,target,days,start_date,stake,created_at'+(CL.noGroups?'':',group_id')+',challenge_members(user_id,score'+(CL.noDaily?'':',daily')+(CL.noTeam?'':',team')+')').order('created_at',{ascending:false}).limit(60)]);
       [pp,aa,cc].forEach(r=>{ if(r.error) throw r.error; });
       CL.people={[me]:prof}; Object.entries(CL.pubP||{}).forEach(([k,v])=>CL.people[k]=v); (pp.data||[]).forEach(p=>CL.people[p.id]=p);
       CL.friends=fr.filter(f=>f.status==='accepted').map(f=>f.requester===me?f.addressee:f.requester);
@@ -1910,6 +1918,7 @@ async function cloudLoad(force){
       if(!CL.noInv){ const ir=await sb.from('challenge_invites').select('challenge_id,inviter,invitee,status,created_at').order('created_at',{ascending:false}).limit(200); if(!ir.error){ CL.invIn=ir.data.filter(i=>i.invitee===me); CL.invOut=ir.data.filter(i=>i.inviter===me); } }
       if(!CL.noBlk){ const br=await sb.from('blocks').select('blocked'); if(!br.error) CL.blocked=br.data.map(x=>x.blocked); }
       if(!CL.noUW){ const fo=await sb.from('follows').select('followee').eq('follower',uid()); if(!fo.error) CL.following=fo.data.map(x=>x.followee); }
+      if(!CL.noGroups) await refreshGroups();
       dropBlocked();
       const miss=[...new Set([...CL.chals.flatMap(c=>[c.owner,...c.members.map(m=>m.id)]),...CL.invIn.map(i=>i.inviter)].filter(id=>!CL.people[id]))];
       if(miss.length){ const r=await sb.from('profiles').select(PC).in('id',miss); (r.data||[]).forEach(p=>CL.people[p.id]=p); }
@@ -1920,7 +1929,7 @@ async function cloudLoad(force){
   CL.loading=false; rerender(['friends','progress','today']); setBadge(); if(signedIn()&&S.pushOn) pushInit(false);
   if(pendLink&&signedIn()){ const l=pendLink; pendLink=null; setTimeout(()=>handleLink(l),300); }
 }
-function chalFromRow(r){ const rule=r.rule||{}; const c={id:r.id,cloud:true,owner:r.owner,name:r.name,metric:r.metric,start:r.start_date,end:iso(addDays(fromIso(r.start_date),r.days-1)),stake:r.stake||'',members:(r.challenge_members||[]).map(m=>({id:m.user_id,score:m.score,daily:m.daily||{},team:m.team||null}))};
+function chalFromRow(r){ const rule=r.rule||{}; const c={id:r.id,cloud:true,owner:r.owner,name:r.name,metric:r.metric,start:r.start_date,end:iso(addDays(fromIso(r.start_date),r.days-1)),stake:r.stake||'',group:r.group_id||null,members:(r.challenge_members||[]).map(m=>({id:m.user_id,score:m.score,daily:m.daily||{},team:m.team||null}))};
   if(r.target) c.target=r.target; ['wid','wcid','wname','moves','lv','fmt'].forEach(k=>{ if(rule[k]!=null) c[k]=rule[k]; }); c.joined=c.members.some(m=>m.id===uid()); return c; }
 async function syncScores(){ if(!signedIn()) return; const me=uid();
   for(const c of CL.chals.filter(c=>c.joined)){ const sc=myScore(c); const m=c.members.find(x=>x.id===me); if(!m) continue; const dl=CL.noDaily?null:myDaily(c);
@@ -2011,7 +2020,8 @@ async function dropFriend(id,msg){ const me=uid(); const {error}=await sb.from('
 async function createCloudChallenge(c){
   if(VS(c)&&CL.noTeam) throw new Error('Team battles need the latest server update (migrate-1.0.26.sql).');
   const rule={}; ['wid','wcid','wname','moves','lv','fmt'].forEach(k=>{ if(c[k]!=null) rule[k]=c[k]; });
-  const {data,error}=await sb.from('challenges').insert({owner:uid(),name:c.name,metric:c.metric,rule,target:c.target||null,days:contestDays(c).len,start_date:c.start,stake:c.stake||null}).select('id,owner,name,metric,rule,target,days,start_date,stake,created_at').single();
+  const crow={owner:uid(),name:c.name,metric:c.metric,rule,target:c.target||null,days:contestDays(c).len,start_date:c.start,stake:c.stake||null}; if(c.group) crow.group_id=c.group;
+  const {data,error}=await sb.from('challenges').insert(crow).select('id,owner,name,metric,rule,target,days,start_date,stake,created_at'+(c.group?',group_id':'')).single();
   if(error) throw error;
   const mrow={challenge_id:data.id,user_id:uid(),score:0}; if(VS(c)) mrow.team=1;
   const {error:me}=await sb.from('challenge_members').insert(mrow); if(me) throw me;
@@ -2928,10 +2938,10 @@ function newChallengePanel(){
 }
 function vFriends(){
   const on=signedIn(); const me=uid();
-  if(UI.newChal || UI.contestDraft) return `<div class="head"><div><h1>${UI.contestDraft?'Start a challenge':'Challenges'}</h1></div></div>${UI.chalFor?`<div class="note" style="margin-bottom:12px">${avatar(UI.chalFor,28)}<span>Challenging <b>${esc(pname(UI.chalFor))}</b>. They get an invite the moment you start it.</span></div>`:''}${newChallengePanel()}`;
+  if(UI.newChal || UI.contestDraft) return `<div class="head"><div><h1>${UI.contestDraft?'Start a challenge':'Challenges'}</h1></div></div>${UI.chalGroup&&gById(UI.chalGroup)?`<div class="note" style="margin-bottom:12px"><span class="gemo" style="width:28px;height:28px;font-size:16px;border-radius:8px">${esc(gById(UI.chalGroup).emoji)}</span><span>Posting to <b>${esc(gById(UI.chalGroup).name)}</b>. Everyone in the group can join.</span></div>`:''}${UI.chalFor?`<div class="note" style="margin-bottom:12px">${avatar(UI.chalFor,28)}<span>Challenging <b>${esc(pname(UI.chalFor))}</b>. They get an invite the moment you start it.</span></div>`:''}${newChallengePanel()}`;
   const mine=[...(on?CL.chals.filter(c=>c.joined):[]),...S.contests];
   const invs=pendingInv(), invIds=new Set(invs.map(x=>x.c.id));
-  const open=on?CL.chals.filter(c=>!c.joined&&contestDays(c).left>0&&c.owner!==me&&!invIds.has(c.id)):[];
+  const open=on?CL.chals.filter(c=>!c.joined&&!c.group&&contestDays(c).left>0&&c.owner!==me&&!invIds.has(c.id)):[];
   const sub = on ? `You're <b class="handle" style="font-size:15px;color:var(--ink)">@${esc(CL.profile.username)}</b> <button class="backlink" data-act="copy" data-text="@${esc(CL.profile.username)}">Copy</button>` : 'Train together and keep each other going.';
   let account='';
   if(sb && !CL.user){
@@ -2951,6 +2961,7 @@ function vFriends(){
   ${invs.length?`<div class="panel invp" style="margin-bottom:16px"><span class="lbl">Challenge invites</span>${inviteRows(invs)}</div>`:''}
   ${suggPanel()}
   ${leaguePanel()}
+  ${groupsPanel()}
   ${peoplePanel()}
   ${open.length?`<div class="sec"><h2>Join a friend's challenge</h2></div><div class="grid g2">${open.map(c=>`<div class="panel"><div class="row between"><h3>${esc(c.name)}</h3><span class="small muted">${contestDays(c).left} days left</span></div><p class="small muted" style="margin:4px 0 10px">Started by ${esc(pname(c.owner))} · ${esc(metricName(c))}${c.stake?` · Stakes: ${esc(c.stake)}`:''}</p><button class="btn pri sm" data-act="cjoin" data-id="${c.id}">Join</button></div>`).join('')}</div>`:''}
   <div class="sec"><h2>Your challenges</h2><button class="btn sm" data-act="newchal" data-on="1">+ New challenge</button></div>
@@ -2970,6 +2981,145 @@ function vFriends(){
     <div class="panel"><h2>Activity</h2>${feed||'<p class="small muted" style="padding:8px 0 0">Workouts and challenges from you and your friends show up here.</p>'}</div>
   </div>`:''}`;
 }
+
+/* ---------- Groups: kettlebell clubs with a weekly XP league, group challenges and a feed with kudos ---------- */
+const GEMOJI=['🔔','🔥','💪','🏋️','⚡','🐻','🐺','🦁','🔨','⛰️','🏆','❤️'];
+const GCOLS='id,owner,name,about,emoji,visibility,code,member_count,created_at';
+const inGroup=id=>(CL.groups||[]).some(g=>g.id===id);
+function gById(id){ return (CL.groups||[]).find(g=>g.id===id)||((CL.gd||{})[id]||{}).g||(CL.gpubRows||[]).find(g=>g.id===id)||(CL.gseen||{})[id]||null; }
+function gAct(id){ for(const k in (CL.gd||{})){ const a=(CL.gd[k].acts||[]).find(x=>String(x.id)===String(id)); if(a) return a; } return null; }
+const gMembers=n=>`${n} member${n===1?'':'s'}`;
+async function refreshGroups(){ if(!signedIn()||CL.noGroups) return; const {data,error}=await sb.from('group_members').select('role,groups('+GCOLS+')').eq('user_id',uid());
+  if(!error){ CL.groups=data.filter(x=>x.groups).map(x=>({...x.groups,role:x.role})).sort((a,b)=>a.name.localeCompare(b.name)); saveCloudCache(); } }
+function groupsPanel(){ if(!signedIn()||CL.noGroups) return ''; const L=(CL.groups||[]);
+  const fresh=g=>CL.chals.filter(c=>c.group===g.id&&!c.joined&&contestDays(c).left>0).length;
+  return `<div class="panel" style="margin-bottom:16px"><div class="row between" style="flex-wrap:wrap;gap:8px"><h2>Groups</h2><span class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm pri" data-act="gnew">+ Create</button><button class="btn sm" data-act="nav" data-v="groups">Find a group</button></span></div>
+    ${L.length?L.map(g=>{ const n=fresh(g); return `<button class="grow" data-act="gopen" data-id="${g.id}"><span class="gemo">${esc(g.emoji)}</span><span class="who"><b>${esc(g.name)}</b><span class="small muted">${gMembers(g.member_count)} · ${g.visibility==='private'?'Private':'Public'}${g.role==='owner'?' · You run it':''}</span></span>${n?`<span class="chip pill-warn">${n} new challenge${n===1?'':'s'}</span>`:''}<span class="muted" aria-hidden="true">›</span></button>`; }).join('')
+      :`<p class="small muted" style="margin-top:6px">Train with a crew: your gym, your coworkers or kettlebell fans anywhere. Every group gets a weekly XP league, group challenges and a feed with kudos.</p>`}</div>`; }
+async function loadGroup(gid,force){ if(!signedIn()||CL.noGroups) return; CL.gd=CL.gd||{}; const cur=CL.gd[gid];
+  if(cur&&cur.busy) return; if(!force&&cur&&cur.at&&Date.now()-cur.at<30000) return;
+  CL.gd[gid]={...(cur||{}),busy:true};
+  try{
+    let g=(CL.groups||[]).find(x=>x.id===gid)||null;
+    { const {data,error}=await sb.from('groups').select(GCOLS).eq('id',gid).maybeSingle(); if(error) throw error; if(data) g={...data,role:g&&g.role}; else g=null; }
+    let members=[], acts=[];
+    if(g&&inGroup(gid)){
+      const mr=await sb.from('group_members').select('user_id,role,joined_at').eq('group_id',gid).limit(500); if(mr.error) throw mr.error; members=mr.data||[];
+      const ids=members.map(m=>m.user_id), need=ids.filter(id=>id!==uid());
+      for(let i=0;i<need.length;i+=120){ const r=await sb.from('profiles').select(pcols()).in('id',need.slice(i,i+120)); (r.data||[]).forEach(p=>CL.people[p.id]=Object.assign(CL.people[p.id]||{},p)); }
+      const since=new Date(Date.now()-14*864e5).toISOString();
+      const ar=await sb.from('activities').select('id,user_id,kind,title,minutes,created_at').in('user_id',ids.slice(0,150)).gte('created_at',since).order('created_at',{ascending:false}).limit(40);
+      acts=ar.data||[];
+      const k=(CL.groups||[]).find(x=>x.id===gid); if(k) Object.assign(k,g,{role:k.role});
+    }
+    CL.gd[gid]={g,members,acts,at:Date.now(),busy:false}; if(acts.length) loadKudos(acts);
+  }catch(e){ CL.gd[gid]={...(CL.gd[gid]||{}),busy:false,at:Date.now(),err:friendlyErr(e)}; }
+  if(UI.gview===gid&&location.hash==='#g-'+gid) stay(); }
+function vGroupPage(){ const id=UI.gview; if(id==='find') return vGroupFind();
+  const back=`<button class="backlink" data-act="nav" data-v="friends" style="margin-bottom:4px">‹ Social</button>`;
+  if(!signedIn()) return `<div class="head"><div>${back}<h1>Groups</h1><p class="sub">Create a free account on the Social tab to join groups.</p></div></div>`;
+  if(CL.noGroups) return `<div class="head"><div>${back}<h1>Groups</h1><p class="sub">Groups are coming with the next server update.</p></div></div>`;
+  const D=(CL.gd||{})[id];
+  if(!D||!D.at){ setTimeout(()=>loadGroup(id),0); const g0=gById(id); return `<div class="head"><div>${back}<h1>${g0?esc(g0.emoji+' '+g0.name):'Loading group…'}</h1><p class="sub">Loading…</p></div></div>`; }
+  if(!D.busy&&Date.now()-D.at>30000) setTimeout(()=>loadGroup(id),0);
+  const g=D.g;
+  if(!g) return `<div class="head"><div>${back}<h1>Group not found</h1><p class="sub">${D.err?esc(D.err):'It may have been deleted, or it is private and you are not in it.'}</p></div></div>`;
+  const me=uid(), mine=inGroup(id), owner=g.owner===me; const cnt=Math.max(g.member_count||0,(D.members||[]).length,mine?1:0);
+  const head=`<div class="head"><div style="min-width:0">${back}<div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap"><span class="gemo big">${esc(g.emoji)}</span><div style="min-width:0"><h1 style="overflow-wrap:anywhere">${esc(g.name)}</h1><p class="sub">${g.visibility==='private'?'Private':'Public'} group · ${gMembers(cnt)}</p></div></div>${g.about?`<p class="small" style="margin-top:8px">${esc(g.about)}</p>`:''}</div></div>`;
+  if(!mine) return head+`<div class="panel stack"><p class="small">Join to see the weekly league, group challenges and everyone's workouts.</p><button class="btn pri" data-act="gjoin" data-code="${esc(g.code)}">Join group</button><button class="backlink" data-act="greport" data-id="${g.id}" style="align-self:flex-start">Report this group</button></div>`;
+  const ms=(D.members||[]).filter(m=>!isBlocked(m.user_id)); const wk=weekKey();
+  const rows=ms.map(m=>({id:m.user_id,role:m.role,xpw:m.user_id===me?weekXP():fstats(m.user_id).xpw})).sort((a,b)=>b.xpw-a.xpw||(a.id===me?-1:b.id===me?1:0));
+  const top=Math.max(1,...rows.map(r=>r.xpw)), left=7-((TODAY.getDay()+6)%7), medal=['#d4a017','#9aa3ad','#b0703a'];
+  const mi=rows.findIndex(r=>r.id===me); const show=rows.slice(0,25); if(mi>=25) show.push(rows[mi]);
+  const nm=id=>id===me?'<b>You</b>':`<button class="plink" data-act="prof" data-id="${id}">${esc(pname(id))}</button>`;
+  const league=`<div class="panel" style="margin-bottom:16px"><div class="row between"><h2>This week's league</h2><span class="small muted">Resets Monday · ${left} day${left===1?'':'s'} left</span></div>
+    <p class="small muted" style="margin:2px 0 10px">${rows.length<2?'Invite people to get the league going. ':''}Workouts, quests and chests all earn XP. Most XP this week wins.</p>
+    ${show.map(r=>{ const i=rows.indexOf(r); return `<div class="lbrow ${r.id===me?'me':''}"><span class="rank" ${i<3&&r.xpw>0?`style="background:${medal[i]};color:#fff"`:''}>${i+1}</span>${avatar(r.id,32)}<div style="min-width:0"><div style="font-weight:600">${nm(r.id)}${r.role==='owner'?' <span class="chip" style="margin-left:4px">Owner</span>':''}</div><div class="bar" style="margin-top:4px;height:6px"><i style="width:${Math.round(r.xpw/top*100)}%"></i></div></div><b class="num">${r.xpw.toLocaleString()} <small class="muted">XP</small></b></div>`; }).join('')}
+    ${rows.length>show.length?`<p class="small muted" style="margin-top:6px">Top 25 of ${rows.length}</p>`:''}</div>`;
+  const gc=CL.chals.filter(c=>c.group===id&&(c.joined||contestDays(c).left>0)).slice(0,8);
+  const chal=`<div class="sec"><h2>Group challenges</h2><button class="btn sm" data-act="gchal" data-id="${id}">+ New</button></div>
+    <div class="grid g2">${gc.length?gc.map(c=>c.joined?challengeCard(c):`<div class="panel"><div class="row between"><h3>${esc(c.name)}</h3><span class="small muted">${contestDays(c).left} days left</span></div><p class="small muted" style="margin:4px 0 10px">Started by ${esc(pname(c.owner))} · ${esc(metricName(c))} · ${c.members.length} in${c.stake?` · Stakes: ${esc(c.stake)}`:''}</p><button class="btn pri sm" data-act="cjoin" data-id="${c.id}">Join</button></div>`).join('')
+      :`<div class="empty">No group challenges yet. Start one and everyone in ${esc(g.name)} can join.</div>`}</div>`;
+  const acts=(D.acts||[]).filter(a=>!isBlocked(a.user_id)).slice(0,25);
+  const feed=acts.map(a=>`<div class="rowitem">${avatar(a.user_id,32)}<div class="who"><span><b style="display:inline">${esc(pname(a.user_id))}</b> ${esc(a.title.replace(/^(Finished|Started|Joined|Earned|Reached|Completed|Opened|Taunted|Created|Challenged)/,m=>m.toLowerCase()))}${a.minutes?` · ${a.minutes} min`:''}</span>${kudosBar(a)}</div><span class="small muted" style="white-space:nowrap">${agoTxt(a.created_at)}</span></div>`).join('');
+  const myL=levelFor(totalXP()).L, myW=sessionsBetween(wk,iso(TODAY)).length, myS=streak();
+  const mem=ms.slice().sort((a,b)=>(b.role==='owner')-(a.role==='owner')||(a.user_id===me?-1:b.user_id===me?1:0)||pname(a.user_id).localeCompare(pname(b.user_id))).map(m=>{ const self=m.user_id===me, f=self?{L:myL,ww:myW,streak:myS}:fstats(m.user_id);
+    return `<div class="rowitem">${avatar(m.user_id,36)}<div class="who"><span>${nm(m.user_id)} <span class="handle">${self?'':esc(phandle(m.user_id))}</span>${m.role==='owner'?' <span class="chip">Owner</span>':''}</span><span class="small muted" style="display:block">Level ${f.L} · ${f.ww} this week${f.streak?` · ${FLAME(13)} ${f.streak}-day streak`:''}</span></div>${owner&&!self?`<button class="backlink" data-act="gkick" data-g="${id}" data-id="${m.user_id}">Remove</button>`:''}</div>`; }).join('');
+  return head+`<div class="row" style="gap:8px;margin:-4px 0 16px;flex-wrap:wrap"><button class="btn pri" data-act="ginvite" data-id="${id}">Invite people</button><button class="btn" data-act="gchal" data-id="${id}">Start a group challenge</button></div>
+    ${league}${chal}
+    <div class="grid g2" style="margin-top:16px">
+      <div class="panel"><h2>Group activity</h2>${feed||'<p class="small muted" style="padding:8px 0 0">Workouts from everyone in the group show up here. Give kudos to keep each other going.</p>'}</div>
+      <div class="panel"><div class="row between"><h2>Members <span class="muted">(${ms.length})</span></h2>${D.busy?'<span class="small muted">Updating…</span>':`<button class="backlink" data-act="grefresh" data-id="${id}">Refresh</button>`}</div>${mem}</div>
+    </div>
+    <div class="row" style="gap:10px;margin-top:16px;flex-wrap:wrap">${owner?`<button class="btn sm" data-act="gedit" data-id="${id}">Edit group</button><button class="btn ghost sm" data-act="gdel" data-id="${id}">Delete group</button>`:`<button class="btn ghost sm" data-act="gleave" data-id="${id}">Leave group</button><button class="backlink" data-act="greport" data-id="${id}">Report group</button>`}</div>`; }
+async function loadPubGroups(force){ if(!signedIn()||CL.noGroups) return; const q=(UI.gq||'').trim();
+  if(!force&&CL.gpubQ===q&&CL.gpubRows) return; if(CL.gpubBusy) return; CL.gpubBusy=true; CL.gpubQ=q;
+  let r=sb.from('groups').select(GCOLS).eq('visibility','public').order('member_count',{ascending:false}).order('created_at',{ascending:false}).limit(40);
+  if(q) r=r.ilike('name','%'+q.replace(/[%_,()*\\]/g,' ')+'%');
+  const {data,error}=await r; CL.gpubBusy=false; CL.gpubRows=error?[]:(data||[]); if(error) toast(friendlyErr(error));
+  if(UI.gview==='find'&&location.hash==='#groups') stay(); }
+function vGroupFind(){ const back=`<button class="backlink" data-act="nav" data-v="friends" style="margin-bottom:4px">‹ Social</button>`;
+  if(!signedIn()) return `<div class="head"><div>${back}<h1>Find a group</h1><p class="sub">Create a free account on the Social tab to join groups.</p></div></div>`;
+  if(CL.noGroups) return `<div class="head"><div>${back}<h1>Find a group</h1><p class="sub">Groups are coming with the next server update.</p></div></div>`;
+  setTimeout(()=>loadPubGroups(false),0);
+  const L=(CL.gpubRows||[]).filter(g=>!isBlocked(g.owner));
+  return `<div class="head"><div>${back}<h1>Find a group</h1><p class="sub">Public kettlebell groups anyone can join.</p></div><button class="btn pri" data-act="gnew">+ Create</button></div>
+    <form class="row" data-form="gfind" style="gap:8px;margin-bottom:12px;flex-wrap:nowrap"><input id="gq" type="search" maxlength="40" placeholder="Search groups" value="${esc(UI.gq||'')}" style="flex:1;min-width:0" aria-label="Search groups"><button class="btn" type="submit">Search</button></form>
+    <div class="panel">${CL.gpubRows==null?'<p class="small muted">Loading groups…</p>':L.length?L.map(g=>`<div class="rowitem"><span class="gemo">${esc(g.emoji)}</span><div class="who"><b>${esc(g.name)}</b><span class="small muted" style="display:block">${gMembers(g.member_count)}${g.about?' · '+esc(g.about.slice(0,90)):''}</span></div>${inGroup(g.id)?`<button class="btn sm" data-act="gopen" data-id="${g.id}">Open</button>`:`<button class="btn pri sm" data-act="gjoin" data-code="${esc(g.code)}">Join</button>`}</div>`).join('')
+      :`<p class="small muted">${UI.gq?'No public groups match that name. Try another word, or start it yourself.':'No public groups yet. Create the first one.'}</p>`}</div>
+    <p class="small muted" style="margin-top:10px">Have an invite link to a private group? Tap it and BellForge opens the group.</p>`; }
+function groupSheet(gid){ const g=gid?gById(gid):null; document.querySelectorAll('#gmodal').forEach(x=>x.remove());
+  if(!signedIn()){ UI.showAuth=true; UI.authMode='signup'; location.hash='friends'; return toast('Create a free account to start a group'); }
+  if(CL.noGroups) return toast('Groups need the latest server update (migrate-1.0.26-groups.sql).');
+  const em=g?g.emoji:GEMOJI[0];
+  const box=document.createElement('div'); box.className='celeb'; box.id='gmodal'; box.setAttribute('role','dialog'); box.setAttribute('aria-label',g?'Edit group':'Create a group');
+  box.innerHTML=`<form class="celeb-card stack" data-form="group" data-id="${g?g.id:''}" style="text-align:left;max-width:460px"><h2>${g?'Edit group':'Create a group'}</h2>
+    <label class="f">Group name<input id="gn" type="text" maxlength="40" required placeholder="e.g. Garage Swing Club" value="${g?esc(g.name):''}"></label>
+    <div><span class="lbl">Icon</span><div class="gemos" role="radiogroup" aria-label="Group icon">${GEMOJI.map(e=>`<label><input type="radio" name="ge" value="${e}" ${e===em?'checked':''}><span>${e}</span></label>`).join('')}</div></div>
+    <label class="f">About (optional)<textarea id="ga" maxlength="200" rows="2" style="width:100%;resize:vertical" placeholder="Who it's for, when you train, house rules">${g&&g.about?esc(g.about):''}</textarea></label>
+    <div class="stack" style="gap:6px"><label class="keep" style="margin:0"><input type="radio" name="gv" value="public" ${!g||g.visibility==='public'?'checked':''}><span><b>Public.</b> Anyone on BellForge can find and join it.</span></label><label class="keep" style="margin:0"><input type="radio" name="gv" value="private" ${g&&g.visibility==='private'?'checked':''}><span><b>Private.</b> People join with your invite link.</span></label></div>
+    <div class="row" style="gap:8px"><button class="btn pri" type="submit">${g?'Save':'Create group'}</button><button class="btn ghost" type="button" data-act="celebclose">Cancel</button></div></form>`;
+  box.addEventListener('click',e=>{ if(e.target===box) box.remove(); }); document.body.appendChild(box); }
+async function saveGroup(form){ const id=form.dataset.id; const name=$('#gn').value.trim(), about=$('#ga').value.trim();
+  const emoji=(form.querySelector('input[name=ge]:checked')||{}).value||GEMOJI[0], visibility=(form.querySelector('input[name=gv]:checked')||{}).value||'public';
+  if(name.length<3) return toast('Give the group a name with at least 3 letters'); if(badText(name)||badText(about)) return toast(BADMSG);
+  const btn=form.querySelector('button[type=submit]'); btn.disabled=true; const row={name,about:about||null,emoji,visibility};
+  const r=id?await sb.from('groups').update(row).eq('id',id).select(GCOLS).single():await sb.from('groups').insert({...row,owner:uid()}).select(GCOLS).single();
+  btn.disabled=false; if(r.error) return toast(friendlyErr(r.error));
+  const g={...r.data,role:'owner'}; if(!id) g.member_count=Math.max(1,g.member_count||0);
+  CL.groups=[g,...(CL.groups||[]).filter(x=>x.id!==g.id)].sort((a,b)=>a.name.localeCompare(b.name)); CL.gd=CL.gd||{}; if(CL.gd[g.id]) CL.gd[g.id].g=g; CL.gpubRows=null; saveCloudCache();
+  document.querySelectorAll('#gmodal').forEach(x=>x.remove());
+  if(id){ toast('Group updated'); stay(); return; }
+  track('group_create',{vis:visibility}); postActivity(`Started the group ${g.emoji} ${g.name}`,null,'created'); delete CL.gd[g.id];
+  toast('Group created. Invite people to fill the league.'); location.hash='g-'+g.id; }
+async function joinGroup(code){ if(!signedIn()) return toast('Create a free account on the Social tab to join groups');
+  const {data,error}=await sb.rpc('join_group',{p_code:code}); if(error) return toast(friendlyErr(error));
+  document.querySelectorAll('#gjmodal').forEach(x=>x.remove()); track('group_join');
+  await refreshGroups(); const g=gById(data); CL.gd=CL.gd||{}; delete CL.gd[data]; CL.gpubRows=null;
+  toast(g?`Welcome to ${g.name}!`:'You joined the group'); if(g) postActivity(`Joined the group ${g.emoji} ${g.name}`,null,'joined');
+  CL.lastLoad=0; cloudLoad(true); if(location.hash==='#g-'+data) stay(); else location.hash='g-'+data; }
+async function openGroupCode(code){ if(CL.noGroups) return toast('Groups are coming with the next server update');
+  const {data,error}=await sb.rpc('group_preview',{p_code:code}); if(error) return toast(friendlyErr(error));
+  const g=(data||[])[0]; if(!g) return toast("That group link doesn't work anymore");
+  if(inGroup(g.id)){ location.hash='g-'+g.id; return; }
+  CL.gseen=CL.gseen||{}; CL.gseen[g.id]=g; document.querySelectorAll('#gjmodal').forEach(x=>x.remove());
+  const box=document.createElement('div'); box.className='celeb'; box.id='gjmodal'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Join '+g.name);
+  box.innerHTML=`<div class="celeb-card" style="max-width:420px"><span class="gemo big" style="margin:0 auto">${esc(g.emoji)}</span><h2 style="margin-top:10px">${esc(g.name)}</h2><p class="small muted">${g.visibility==='private'?'Private':'Public'} group · ${gMembers(g.member_count)}</p>${g.about?`<p class="small" style="margin-top:8px">${esc(g.about)}</p>`:''}
+    <p class="small" style="margin-top:10px">Weekly XP league, group challenges and kudos with everyone in it.</p>
+    <div class="row" style="gap:8px;margin-top:14px;justify-content:center"><button class="btn pri" data-act="gjoin" data-code="${esc(g.code)}">Join group</button><button class="btn ghost" data-act="celebclose">Not now</button></div></div>`;
+  box.addEventListener('click',e=>{ if(e.target===box) box.remove(); }); document.body.appendChild(box); }
+function gConfirm(title,msg,btn,act,id,extra){ document.querySelectorAll('#gcmodal').forEach(x=>x.remove()); const box=document.createElement('div'); box.className='celeb'; box.id='gcmodal'; box.setAttribute('role','alertdialog'); box.setAttribute('aria-label',title);
+  box.innerHTML=`<div class="celeb-card" style="text-align:left;max-width:420px"><h2>${esc(title)}</h2><p class="small" style="margin-top:8px">${esc(msg)}</p><div class="row" style="gap:8px;margin-top:14px"><button class="btn pri" data-act="${act}" data-id="${id}" ${extra||''}>${esc(btn)}</button><button class="btn ghost" data-act="celebclose">Cancel</button></div></div>`;
+  box.addEventListener('click',e=>{ if(e.target===box) box.remove(); }); document.body.appendChild(box); }
+async function leaveGroup(id){ const g=gById(id); const {error}=await sb.from('group_members').delete().eq('group_id',id).eq('user_id',uid()); if(error) return toast(friendlyErr(error));
+  CL.groups=(CL.groups||[]).filter(x=>x.id!==id); if(CL.gd) delete CL.gd[id]; saveCloudCache(); toast(g?`You left ${g.name}`:'You left the group'); location.hash='friends'; }
+async function deleteGroup(id){ const g=gById(id); const {error}=await sb.from('groups').delete().eq('id',id).eq('owner',uid()); if(error) return toast(friendlyErr(error));
+  CL.groups=(CL.groups||[]).filter(x=>x.id!==id); CL.chals=CL.chals.filter(c=>c.group!==id); if(CL.gd) delete CL.gd[id]; CL.gpubRows=null; saveCloudCache(); toast(g?`${g.name} was deleted`:'Group deleted'); location.hash='friends'; }
+async function kickMember(gid,who){ const {error}=await sb.rpc('remove_group_member',{p_group:gid,p_user:who,p_ban:true}); if(error) return toast(friendlyErr(error));
+  const D=(CL.gd||{})[gid]; if(D){ D.members=(D.members||[]).filter(m=>m.user_id!==who); D.acts=(D.acts||[]).filter(a=>a.user_id!==who); if(D.g) D.g.member_count=Math.max(1,(D.g.member_count||1)-1); }
+  const k=(CL.groups||[]).find(x=>x.id===gid); if(k) k.member_count=Math.max(1,(k.member_count||1)-1); toast(`${pname(who)} was removed`); stay(); }
+function groupInvite(id){ const g=gById(id); if(!g) return; shareText(`Join my kettlebell group ${g.emoji} ${g.name} on BellForge. Weekly XP league, group challenges and kudos. Tap to join:`,'Invite to '+g.name,()=>track('group_invite'),linkFor({g:g.code})); }
+async function reportGroup(id){ const g=gById(id); if(!g) return; if(!CL.people[g.owner]){ const {data}=await sb.from('profiles').select(pcols()).eq('id',g.owner).maybeSingle(); if(data) CL.people[data.id]=data; } reportSheet(g.owner); setTimeout(()=>{ const d=$('#rd'); if(d) d.value=`About the group "${g.name}": `; const h=document.querySelector('#repmodal h2'); if(h) h.textContent='Report this group'; },30); }
 
 /* ---------- Progress ---------- */
 function weeksBack(n){ const m=monday(TODAY); return [...Array(n)].map((_,i)=>addDays(m,-7*(n-1-i))); }
@@ -3286,7 +3436,7 @@ function recipeSheet(id,ctx){
     <span class="lbl" style="display:block;margin:14px 0 6px">Steps</span>
     <ol class="rsteps">${r.st.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>
     ${r.a.length?`<p class="small muted" style="margin-top:10px">Contains: ${r.a.map(a=>(ALLERGENS.find(x=>x[0]===a)||[a,a])[1].toLowerCase()).join(', ')}. Check labels if you have an allergy.</p>`:''}
-    <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">${ctx&&ctx.d!=null?`<button class="btn" data-act="mswap" data-d="${ctx.d}" data-s="${ctx.si}">Swap for another</button>`:''}<button class="btn pri" data-act="rclose">Done</button></div>
+    <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">${ctx&&ctx.d!=null?`<button class="btn" data-act="mswap" data-d="${ctx.d}" data-s="${ctx.si}">Swap for another</button>`:''}<button class="btn" data-act="rshare" data-id="${r.id}">Share recipe</button><button class="btn pri" data-act="rclose">Done</button></div>
   </div>`;
   box.addEventListener('click',e=>{ if(e.target===box) box.remove(); });
   document.body.appendChild(box); UI.rsheet={id,ctx};
@@ -3361,7 +3511,7 @@ function vMeals(){
     </div>
   </div>
   <div class="panel" style="margin-bottom:16px">
-    <div class="row between" style="margin-bottom:10px;flex-wrap:wrap;gap:6px"><span class="lbl">3 · Your week</span><span class="small muted">${pf!==1?`Portions ×${pf} to match ${t.kcal.toLocaleString()} kcal`:'Standard portions'}</span></div>
+    <div class="row between" style="margin-bottom:10px;flex-wrap:wrap;gap:6px"><span class="lbl">3 · Your week</span><span class="small muted">${pf!==1?`Portions ×${pf} to match ${t.kcal.toLocaleString()} kcal`:'Standard portions'}</span><button class="btn sm pri" data-act="mshare">Share my week</button></div>
     <div class="plan" style="--n:${slots.length}">
       <div class="prow hdr"><span></span>${slots.map(s=>`<span class="phead">${s}</span>`).join('')}<span class="phead">Day total</span></div>
       ${m.plan.map((day,d)=>{ const tt=tots[d]; const diff=tt.kcal-t.kcal; const cls=Math.abs(diff)<=t.kcal*0.1?'pill-good':'pill-warn';
@@ -3432,7 +3582,7 @@ async function shareText(text,title,onDone,link){
 
 /* ---------- Share an image of a workout or your progress (Instagram, Facebook, TikTok, texts) ---------- */
 function loadImg(src){ return new Promise(r=>{ if(!src) return r(null); const i=new Image(); i.onload=()=>r(i); i.onerror=()=>r(null); i.src=src; }); }
-async function cardCanvas(draw){ const c=document.createElement('canvas'); c.width=1080; c.height=1350; const g=c.getContext('2d');
+async function cardCanvas(draw,foot){ const c=document.createElement('canvas'); c.width=1080; c.height=1350; const g=c.getContext('2d');
   try{ await Promise.all(['800 120px "Barlow Condensed"','700 60px "Barlow Condensed"','600 40px "IBM Plex Sans"'].map(f=>document.fonts.load(f))); }catch(e){}
   const bg=g.createLinearGradient(0,0,0,1350); bg.addColorStop(0,'#1d120d'); bg.addColorStop(1,'#0b0706'); g.fillStyle=bg; g.fillRect(0,0,1080,1350);
   const glow=g.createRadialGradient(900,180,20,900,180,700); glow.addColorStop(0,'rgba(235,104,52,.45)'); glow.addColorStop(1,'rgba(235,104,52,0)'); g.fillStyle=glow; g.fillRect(0,0,1080,1350);
@@ -3441,7 +3591,7 @@ async function cardCanvas(draw){ const c=document.createElement('canvas'); c.wid
   const av=await loadImg(avatarSrc(S.profile&&S.profile.avatar)); if(av){ g.save(); g.beginPath(); g.arc(944,120,56,0,Math.PI*2); g.clip(); g.drawImage(av,888,64,112,112); g.restore(); g.strokeStyle='#eb6834'; g.lineWidth=6; g.beginPath(); g.arc(944,120,58,0,Math.PI*2); g.stroke(); }
   g.textBaseline='alphabetic'; await draw(g);
   g.fillStyle='rgba(255,255,255,.12)'; g.fillRect(72,1186,936,2);
-  g.fillStyle='#fff'; g.font='700 46px "Barlow Condensed", sans-serif'; g.fillText('TRAIN WITH ME ON BELLFORGE',72,1256);
+  g.fillStyle='#fff'; g.font='700 46px "Barlow Condensed", sans-serif'; g.fillText(foot||'TRAIN WITH ME ON BELLFORGE',72,1256);
   g.fillStyle='rgba(255,255,255,.6)'; g.font='500 30px "IBM Plex Sans", sans-serif'; g.fillText('Free on the App Store and Google Play',72,1302);
   return c; }
 function rr(g,x,y,w,h,r){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r); g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath(); }
@@ -3482,6 +3632,22 @@ async function shareProgress(){ toast('Making your image…'); const st=streak()
   shareCanvas(c,`Level ${L} (${rankFor(L)}) on BellForge 💪
 ${tot} workouts · ${mins.toLocaleString()} minutes${st>1?` · ${st}-day streak`:''}
 Train with me:`,'Share your progress'); }
+/* ---------- Share your meal plan, a recipe or the grocery list ---------- */
+async function shareMeals(){ const m=S.meal; if(!m||!m.plan||!RX) return; toast('Making your image…');
+  const t=targets(), slots=SLOTS[m.mpd], lockM=locked(), nm=id=>{ const x=RXM[id]; return x?(x.name||x.n):''; };
+  const n=new Set(m.plan.flat().filter(id=>RXM[id])).size;
+  const rows=lockM?slots.map((sl,si)=>[sl.toUpperCase(),nm(m.plan[0][si])]):m.plan.map((day,d)=>[DAYS[d].toUpperCase(),day.filter((id,si)=>!isLeftover(d,si)).map(nm).filter(Boolean).join(' · ')]);
+  const c=await cardCanvas(g=>{
+    g.fillStyle='#eb6834'; g.font='800 56px "Barlow Condensed", sans-serif'; g.fillText('MY MEAL PLAN',72,330);
+    g.fillStyle='#fff'; g.font='800 110px "Barlow Condensed", sans-serif'; g.fillText(lockM?"MONDAY'S MEALS":'MY WEEK OF MEALS',72,450);
+    statTiles(g,500,[[t.kcal.toLocaleString(),'calories a day'],[t.protein+'g','protein a day'],[n,'recipes']]);
+    const step=lockM?96:62; rows.forEach(([day,txt],k)=>{ const y=790+k*step;
+      g.fillStyle='#eb6834'; g.font='700 40px "Barlow Condensed", sans-serif'; g.fillText(day,72,y);
+      g.fillStyle='rgba(255,255,255,.88)'; g.font='500 30px "IBM Plex Sans", sans-serif'; g.fillText((wrapLines(g,txt||'—',lockM?700:800,1)[0]||'').replace(/\s*·\s*…$/,'…'),lockM?250:180,y); }); },'PLAN YOUR MEALS ON BELLFORGE');
+  shareCanvas(c,`My ${lockM?'meal plan':'week of meals'} on BellForge 🥗\n${t.kcal.toLocaleString()} calories and ${t.protein}g protein a day, ${n} recipes and a grocery list sorted by aisle\nPlan yours free:`,'Share your meal plan'); }
+function shareRecipe(id){ const r=RXM[id]; if(!r) return; const sv=1;
+  const txt=`${r.n}\n${Math.round(r.k*sv)} calories · ${Math.round(r.p*sv)}g protein · ${r.t} min\n\nIngredients\n${r.i.map(([k,q])=>'- '+qtyText(k,q*sv)).join('\n')}\n- Salt and pepper\n\nSteps\n${r.st.map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\nFrom my BellForge meal plan. Get 250 recipes and a weekly grocery list free:`;
+  shareText(txt,r.n,()=>track('share_recipe',{id})); }
 /* ---------- events ---------- */
 const ACT={
   nav:b=>{ location.hash=b.dataset.v; },
@@ -3569,6 +3735,20 @@ const ACT={
   pwbuy:b=>pwBuy(b),
   pwrestore:()=>premRestore(),
   kudo:b=>giveKudo(+b.dataset.id,b.dataset.k),
+  gnew:()=>groupSheet(),
+  gedit:b=>groupSheet(b.dataset.id),
+  gopen:b=>{ location.hash='g-'+b.dataset.id; },
+  gjoin:b=>{ b.disabled=true; joinGroup(b.dataset.code).finally(()=>{ b.disabled=false; }); },
+  ginvite:b=>groupInvite(b.dataset.id),
+  gchal:b=>{ UI.chalGroup=b.dataset.id; UI.newChal=true; UI.contestDraft=null; UI.chalFor=null; location.hash='friends'; },
+  grefresh:b=>{ CL.lastLoad=0; cloudLoad(true); loadGroup(b.dataset.id,true); },
+  greport:b=>reportGroup(b.dataset.id),
+  gleave:b=>{ const g=gById(b.dataset.id); gConfirm(`Leave ${g?g.name:'this group'}?`,g&&g.visibility==='private'?'You can come back later with an invite link.':'You can rejoin any time from Find a group.','Leave group','gleave2',b.dataset.id); },
+  gleave2:b=>{ document.querySelectorAll('#gcmodal').forEach(x=>x.remove()); leaveGroup(b.dataset.id); },
+  gdel:b=>{ const g=gById(b.dataset.id); gConfirm(`Delete ${g?g.name:'this group'}?`,"This removes the group, its league and its challenges for everyone in it. It can't be undone.",'Delete group','gdel2',b.dataset.id); },
+  gdel2:b=>{ document.querySelectorAll('#gcmodal').forEach(x=>x.remove()); deleteGroup(b.dataset.id); },
+  gkick:b=>gConfirm(`Remove ${pname(b.dataset.id)}?`,"They leave the group and can't rejoin it.",'Remove','gkick2',b.dataset.id,`data-g="${b.dataset.g}"`),
+  gkick2:b=>{ document.querySelectorAll('#gcmodal').forEach(x=>x.remove()); kickMember(b.dataset.g,b.dataset.id); },
   taunt:b=>tauntSheet(b.dataset.id),
   tsend:b=>sendTaunt(b.dataset.c,+b.dataset.i),
   tclose2:()=>document.querySelectorAll('#tmodal').forEach(x=>x.remove()),
@@ -3659,7 +3839,9 @@ const ACT={
   rclose:()=>{ document.querySelectorAll('#rsheet').forEach(x=>x.remove()); UI.rsheet=null; },
   rserv:b=>{ UI.rserv=Math.min(4,Math.max(0.5,(UI.rserv||1)+ +b.dataset.d)); if(UI.rsheet) recipeSheet(UI.rsheet.id,UI.rsheet.ctx); },
   gcopy:()=>copyText(groceryText()),
-  gshare:async()=>{ const t=groceryText(); if(navigator.share){ try{ await navigator.share({title:'Grocery list',text:t}); return; }catch(e){ if(e&&e.name==='AbortError') return; } } copyText(t); },
+  gshare:()=>shareText(groceryText()+'\n\nMade with BellForge. Free meal plans and grocery lists:','Grocery list',()=>track('share_grocery')),
+  mshare:()=>shareMeals(),
+  rshare:b=>shareRecipe(b.dataset.id),
   gclear:()=>{ S.meal.got={}; save(); route(); },
   mfs:b=>{ UI.mf.s=b.dataset.v; UI.mf.limit=24; route(); },
   mft:b=>{ UI.mf.tag=UI.mf.tag===b.dataset.v?'':b.dataset.v; UI.mf.limit=24; route(); },
@@ -3707,16 +3889,20 @@ document.addEventListener('submit',e=>{
     else { const days=+$('#cd').value, metric=$('#cm').value, tg=+$('#ct').value;
       c={id:'c'+Date.now(),name,metric,start:iso(TODAY),end:iso(addDays(TODAY,days-1)),members,stake:$('#cs').value.trim(),code};
       if(tg>0) c.target=tg; if(metric==='workout' && D.wid){ c.wid=D.wid; if(D.wcid) c.wcid=D.wcid; if(D.wname) c.wname=D.wname; } }
+    if(UI.chalGroup&&signedIn()) c.group=UI.chalGroup; UI.chalGroup=null;
     S.feed.unshift({t:Date.now(),txt:`You started ${name}`}); UI.contestDraft=null; UI.newChal=false; UI.lastInvite=null;
     if(signedIn()){ createCloudChallenge(c).then(()=>{ save(); route(); const nc=CL.chals[0];
         track('challenge_create',{metric:nc&&nc.metric||'',invited:!!UI.chalFor}); const cf=UI.chalFor; UI.chalFor=null;
-        if(cf&&nc&&!CL.noInv){ sendInvites(nc.id,[cf]).then(()=>{ toast(`Challenge sent to ${pname(cf)}`); postActivity(`Challenged ${pname(cf)} to ${nc.name}`,null,'challenge'); route(); }).catch(err=>chalProblem(`${pname(cf)} wasn't invited`,`Your challenge started, but the invite didn't go out: ${friendlyErr(err)}`,nc.id)); }
+        if(nc&&nc.group){ toast('Posted to your group. Everyone in it can join now.'); if(CL.gd) delete CL.gd[nc.group]; location.hash='g-'+nc.group; }
+        else if(cf&&nc&&!CL.noInv){ sendInvites(nc.id,[cf]).then(()=>{ toast(`Challenge sent to ${pname(cf)}`); postActivity(`Challenged ${pname(cf)} to ${nc.name}`,null,'challenge'); route(); }).catch(err=>chalProblem(`${pname(cf)} wasn't invited`,`Your challenge started, but the invite didn't go out: ${friendlyErr(err)}`,nc.id)); }
         else if(CL.friends.length&&!CL.noInv&&nc){ toast('Challenge started. Pick friends to invite.'); setTimeout(()=>invitePicker(nc.id),350); } else toast('Challenge started. Your friends can join it now.');
         setTimeout(()=>celebrate(checkBadges()),1600); }).catch(err=>{ S.contests.unshift(c); save(); route(); chalProblem("Your friends can't see this challenge yet",`It couldn't be sent: ${friendlyErr(err)} It's saved on this phone only, so nobody else can join. Try again when you're back online.`); }); return; }
     if(VS(c)) return chalProblem('Team battles need an account','Create a free account on the Social tab and add some friends, so there are people to fill both teams.');
     S.contests.unshift(c); save(); route(); chalProblem('Saved on this phone only','You need a free account so friends can see and join your challenges. Create one on the Social tab, then start a new challenge.'); setTimeout(()=>celebrate(checkBadges()),1600); }
   if(f==='auth'){ doAuth(e.target.dataset.mode); return; }
   if(f==='report'){ sendReport(e.target); return; }
+  if(f==='group'){ saveGroup(e.target); return; }
+  if(f==='gfind'){ UI.gq=$('#gq').value.trim().slice(0,40); CL.gpubRows=null; stay(); loadPubGroups(true); return; }
   if(f==='wcode'){ openCode($('#wc').value); return; }
   if(f==='pubprof'){ if(badText($('#pp-bio').value)) return toast(BADMSG); setPublic($('#pp-on').checked,$('#pp-bio').value.trim()); return; }
   if(f==='addfriend'){ const v=$('#af').value; UI.addFriend=v; addFriend(v); return; }
