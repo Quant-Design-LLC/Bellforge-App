@@ -210,6 +210,11 @@ body.tvmode #main,body.tvmode nav,body.tvmode .side{display:none}
 .bdtop,.bdbot{display:flex;align-items:center;gap:10px}
 .bdbot{margin-top:6px;padding-left:30px}
 .bdbot input{width:72px}
+.bdopts .keep{display:flex;gap:8px;align-items:flex-start}
+.fmtchips{margin:0 0 12px;align-items:center}.fmtchips .chip .num{font-size:12px;margin-left:2px}
+.fmtg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px}.fmtg.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}.fmtg p{margin:4px 0 0}
+.infobtn{all:unset;cursor:pointer;color:var(--accent);font-weight:600;font-size:13px;margin-left:6px}
+.bdbot{flex-wrap:wrap}.bdset{display:flex;align-items:center;gap:8px;order:5;flex-basis:100%}.bdset input::placeholder{color:var(--muted);opacity:.85}
 .bdn{width:20px;text-align:center;font-weight:700;color:var(--accent)}
 .bdimg,.bdprow img{width:44px;height:44px;border-radius:8px;object-fit:cover;background:#222;flex-shrink:0}
 .bdinfo{display:flex;flex-direction:column;min-width:0;flex:1}
@@ -693,6 +698,7 @@ const SHOP = {
   bar:{name:'Doorway pull-up bar',why:'Unlocks pull-ups and the First Pull-Up program. Most fit a standard door frame with no screws.',q:'doorway pull up bar'},
   par:{name:'Parallettes',why:'Easier on the wrists for L-sits and push-ups.',q:'parallettes'},
   nordic:{name:'Nordic curl strap',why:'Anchors your heels in a door frame for Nordic curls.',q:'nordic curl strap door anchor'},
+  db:{name:'Adjustable dumbbells',why:'No kettlebell? BellForge works with a dumbbell too: every move shows how to hold it.',q:'adjustable dumbbells'},
   mat:{name:'Exercise mat',why:'Cushions floor work like bridges, dead bugs and get-ups.',q:'exercise mat'},
   scale:{name:'Digital food scale',why:'Weigh proteins and grains once and you will eyeball portions for life.',q:'digital kitchen food scale grams ounces'},
   prep:{name:'Glass meal prep containers',why:'Cook on Sunday, grab lunch all week. Glass reheats cleanly.',q:'glass meal prep containers'},
@@ -707,7 +713,7 @@ function gearPanel(){
   return `<div class="panel" style="margin-bottom:16px"><div class="row between"><h2>Training gear</h2>
     <div class="checks"><label><input type="checkbox" id="pref-bar" data-pref="bar" ${S.prefs.bar?'checked':''}>I have a pull-up bar</label></div></div>
     <p class="small muted" style="margin-top:6px">Bodyweight workouts only use things most homes have: a chair, couch, table or wall. Pull-ups are the one exception${S.prefs.bar?'':', so without a bar the app swaps them for table rows automatically'}.</p>
-    <div class="tgrid" style="margin-top:12px">${['kb','bar','par','nordic','mat'].map(k=>`<div class="tcard"><h3>${esc(SHOP[k].name)}</h3><p class="small">${esc(SHOP[k].why)}</p>${shopBtn(k)}</div>`).join('')}</div>
+    <div class="tgrid" style="margin-top:12px">${['kb','db','bar','par','nordic','mat'].map(k=>`<div class="tcard"><h3>${esc(SHOP[k].name)}</h3><p class="small">${esc(SHOP[k].why)}</p>${shopBtn(k)}</div>`).join('')}</div>
     ${AFF_TAG?`<p class="small muted" style="margin-top:8px">As an Amazon Associate, BellForge earns from qualifying purchases.</p>`:''}</div>`;
 }
 function vGear(){
@@ -715,7 +721,67 @@ function vGear(){
   ${gearPanel()}
   <div class="panel"><h2>Kitchen</h2><p class="small muted" style="margin-top:4px">Makes the meal plans easier to stick to.</p>
     <div class="tgrid" style="margin-top:12px">${['scale','prep','shaker','blender'].map(k=>`<div class="tcard"><h3>${esc(SHOP[k].name)}</h3><p class="small">${esc(SHOP[k].why)}</p>${shopBtn(k)}</div>`).join('')}</div></div>`; }
-function withSwaps(w){ if(S.prefs.bar || !w.items.some(i=>EXM[i.ex].needsBuy)) return {w,swapped:[]};
+/* Dumbbell mode: no kettlebell? Almost every move works the same way with a dumbbell. Settings > Equipment turns it on.
+   [dumbbell name ('' keeps the name), how to hold it, swap to this move when it can't be done with a dumbbell] */
+const DBV={
+ dl:['Dumbbell Deadlift','Stand the dumbbell on one end between your feet and grip the top end with both hands.'],
+ gs:['Dumbbell Goblet Squat','Hold the dumbbell upright at your chest, cupping the top end with both hands.'],
+ sw2:['Dumbbell Swing','Hold one end of the dumbbell with both hands so the other end points down. Same hip snap.'],
+ halo:['Dumbbell Halo','Hold the dumbbell upright by its top end with both hands.'],
+ carry:['','Hold the dumbbell at your side like a suitcase.'],
+ row:['Dumbbell Row','Same row with a dumbbell, palm facing in.'],
+ fp:['Dumbbell Floor Press','Palm facing your feet or turned in, whichever feels better on the shoulder.'],
+ rt:['Dumbbell Russian Twist','Hold the dumbbell by both ends at your chest.'],
+ sw1:['Single-Arm Dumbbell Swing','Grip the middle of the handle and let it tilt slightly as it swings.'],
+ cl:['Dumbbell Hang Clean','Catch the dumbbell on the front of your shoulder, palm facing in.'],
+ pr:['Dumbbell Press','Start with the dumbbell at your shoulder, palm facing in or forward.'],
+ lu:['Dumbbell Reverse Lunge','Rest the dumbbell on the front of your shoulder, elbow down.'],
+ pp:['Dumbbell Push Press','Start with the dumbbell resting on your shoulder.'],
+ hp:['Dumbbell High Pull','Pull the dumbbell up close to your body with the elbow high.'],
+ th:['Dumbbell Thruster','Rest the dumbbell on the front of your shoulder for the squat.'],
+ wm:['Dumbbell Windmill','Lock the dumbbell overhead with a straight wrist.'],
+ f8:['Dumbbell Figure-8','Pass the dumbbell by its handle between your legs.'],
+ sn:['Dumbbell Snatch','No turnover: pull it high and punch straight up to lockout.'],
+ tgu:['','A dumbbell works well. Keep the wrist straight and your eyes on it.'],
+ cj:['Dumbbell Clean & Jerk','Clean it to your shoulder, then dip and drive it overhead.'],
+ pis:['','Hold the dumbbell upright at your chest as a counterweight.'],
+ dfs:['Double Dumbbell Front Squat','Rest both dumbbells on your shoulders, elbows forward.'],
+ bup:['','','pr'],
+ rr:['','Use hex dumbbells so they don\'t roll. Feet wide.'],
+ dcl:['Double Dumbbell Clean','Catch both dumbbells on your shoulders, palms facing in.'],
+ dpr:['Double Dumbbell Press','Press both dumbbells up from your shoulders.'],
+ grow:['','Use two dumbbells on the floor.'],
+ ppt:['Plank Drag-Through','Drag the dumbbell under your body from side to side.'],
+ sots:['Dumbbell Sots Press','Press from the bottom of the squat with the dumbbell at your shoulder.'],
+ tkp:['Tall-Kneeling Dumbbell Press','Start with the dumbbell at your shoulder.'],
+ abar:['Dumbbell Arm Bar','Lock the dumbbell straight up over your shoulder.'],
+ pov:['Dumbbell Pullover','Hold one end of the dumbbell with both hands.'],
+ atw:['Dumbbell Around-the-World','Pass the dumbbell by its handle from hand to hand.'],
+ rkc:['Shoulder Carry','Rest the dumbbell on the front of your shoulder.'],
+ buc:['','','rkc'],
+ dcln:['Dumbbell Dead Clean','Start each rep from the floor and catch it on your shoulder.'],
+ h2h:['','','sw1'],
+ sup:['Dumbbell Sit-Up Press','Hold the dumbbell over your chest by its handle.'],
+ crc:['Dumbbell Squeeze Curl','Hold the dumbbell upright and squeeze its top end between your palms.'],
+ ssp:['Dumbbell Seesaw Press','One dumbbell in each hand: press one up as the other comes down.'],
+ coss:['Dumbbell Cossack Squat','Hold the dumbbell upright at your chest.'],
+ sld:['Single-Leg Dumbbell Deadlift','Same move with the dumbbell in the opposite hand to the standing leg.'],
+ sumo:['Dumbbell Sumo Deadlift','Hold one end of the dumbbell with both hands between your feet.'],
+ kht:['Dumbbell Hip Thrust','Lay the dumbbell across your hips and hold both ends.'],
+ lat:['Dumbbell Lateral Lunge','Hold the dumbbell upright at your chest.'],
+ cur:['Dumbbell Curtsy Lunge','Hold the dumbbell upright at your chest.'],
+ stp:['Dumbbell Step-Up','Hold the dumbbell at your chest or at your side.'],
+ fss:['Dumbbell Split Squat','Rest the dumbbell on the front of your shoulder.'],
+ wsit:['Dumbbell Wall Sit','Hold the dumbbell at your chest.'],
+ calf:['Dumbbell Calf Raise','Hold the dumbbell at your side.']};
+const dbOn=()=>!!(S&&S.prefs&&S.prefs.useDB);
+function applyGear(){ const on=dbOn(); EX.forEach(e=>{ const v=DBV[e.id]; if(!v) return; if(!e._kb) e._kb={name:e.name,cues:(e.cues||[]).slice()};
+  e.name=on&&v[0]?v[0]:e._kb.name; e.cues=on&&v[1]?[v[1],...e._kb.cues]:e._kb.cues.slice(); }); try{ mywDirty(); }catch(_){} }
+const stepLbl=st=>{ const e=st&&EXM[st.ex]; return e&&e._kb&&st.label===e._kb.name?e.name:(st?st.label:''); };
+function withSwaps(w){ if(dbOn()&&w.items.some(i=>DBV[i.ex]&&DBV[i.ex][2])){ const swapped=[]; const items=w.items.map(i=>{ const v=DBV[i.ex]; if(!v||!v[2]) return i; swapped.push((EXM[i.ex]._kb||EXM[i.ex]).name+' → '+EXM[v[2]].name); return {...i,ex:v[2]}; });
+    const r=withSwaps0({...w,items}); return {w:r.w,swapped:swapped.concat(r.swapped)}; }
+  return withSwaps0(w); }
+function withSwaps0(w){ if(S.prefs.bar || !w.items.some(i=>EXM[i.ex].needsBuy)) return {w,swapped:[]};
   const swapped=[]; const items=w.items.map(i=>{ const e=EXM[i.ex]; if(!e.needsBuy) return i; swapped.push(e.name+' → '+EXM[e.swap].name); return {...i,ex:e.swap,reps:i.reps?i.reps*2:i.reps}; });
   return {w:{...w,items},swapped}; }
 const MUSC = {
@@ -873,6 +939,25 @@ const FMT = {
   classic:{name:'Classic',desc:''},
   mobility:{name:'Mobility',desc:''}
 };
+// Plain-language guide to each workout type (Workouts tab, workout pages and the builder)
+const FMT_GUIDE=[
+ ['circuit','Circuit','Do each move once, take a short rest, then go to the next move. After the last move, rest and repeat for the set number of rounds.','BellForge times every set, the rest between moves and the rest between rounds.','All-round fitness. A great place to start.','3 rounds: 10 swings, 8 goblet squats, 6 rows each side'],
+ ['emom','EMOM','"Every minute on the minute." When a new minute starts, do your reps. Whatever is left of that minute is your rest. Each minute moves to the next exercise.','The clock beeps at the top of every minute and tells you the next move.','Steady pace and clean technique when you are tired. Pick reps you can finish in 30 to 40 seconds.','12 min: minute 1 swings ×12, minute 2 presses ×5 each side, repeat'],
+ ['amrap','AMRAP','"As many rounds as possible." Keep cycling through the moves until the time runs out. Rest only when you need to, and count your rounds.','One running clock for the whole block. Try to beat your round count next time.','Intensity and tracking progress over weeks.','15 min: 5 cleans each side, 10 squats, 15 swings'],
+ ['ladder','Ladder','The reps change each "rung": they climb (1-2-3-4-5) or drop (5-4-3-2-1). Do every move at that rung, rest, then move to the next rung.','Each rung is timed, with rest between moves and between rungs.','Building strength and lots of good-quality reps without rushing.','Presses and rows 1-2-3-4-5'],
+ ['tabata','Tabata','20 seconds of hard work, 10 seconds of rest, 8 times in a row for each move. That is 4 minutes per move.','The timer runs every 20/10 interval and switches moves for you.','Short, sharp cardio. Go all out but keep your form.','Tabata swings, then Tabata squats'],
+ ['complex','Complex','Several moves back to back with one bell, without putting it down. Finishing every move once is one round. Then rest.','Moves flow straight into each other, with rest only between rounds.','Grip, strength endurance and getting a lot done in little time.','Clean, press, front squat, 5 each, then rest'],
+ ['classic','Kettlebell classic','Famous kettlebell workouts done the traditional way, like the Humane Burpee or Armor Building Complex.','Each one follows its original rules, with the score to beat shown on the workout.','Testing yourself on well-known benchmarks.',''],
+ ['mobility','Stretch & mobility','Gentle stretches and flows to loosen up, warm up or recover.','Holds are timed for you, with left and right sides called out.','Warm-ups, rest days and feeling better.','']];
+function fmtGuideHTML(hi){ return FMT_GUIDE.map(([k,n,what,how,best,ex])=>`<div class="fmtg${k===hi?' on':''}"><b>${n}</b><p class="small">${esc(what)}</p><p class="small muted"><b>In BellForge:</b> ${esc(how)}</p><p class="small muted"><b>Best for:</b> ${esc(best)}${ex?` <b>Example:</b> ${esc(ex)}.`:''}</p></div>`).join(''); }
+// Quick filter by workout type (EMOM, Complex, Tabata…) at the top of the Workouts tab
+function fmtChips(F){ const lib=WORKOUTS.filter(w=>!w.classic&&!w.mob&&!w.custom);
+  const n=k=>lib.filter(w=>w.fmt===k).length;
+  const ks=['circuit','emom','amrap','ladder','tabata','complex'].filter(k=>n(k));
+  return `<div class="chips fmtchips" role="group" aria-label="Workout type"><button class="chip" data-act="ffmt" data-f="" aria-pressed="${!F.fmt}">All types</button>${ks.map(k=>`<button class="chip" data-act="ffmt" data-f="${k}" aria-pressed="${F.fmt===k}">${FMT[k].name} <span class="muted num">${n(k)}</span></button>`).join('')}<button class="chip" data-act="fview" data-m="classic">Classics</button><button class="chip" data-act="fview" data-m="mob">Stretch</button><button class="infobtn" data-act="fmtinfo" data-f="${F.fmt||''}">What are these?</button></div>`; }
+function fmtSheet(hi){ document.querySelectorAll('#fmtmodal').forEach(x=>x.remove()); const box=document.createElement('div'); box.className='celeb'; box.id='fmtmodal'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Workout types explained');
+  box.innerHTML=`<div class="celeb-card" style="text-align:left;max-height:86vh;overflow:auto"><div class="row between"><h2>Workout types</h2><button class="btn ghost sm" data-act="celebclose" aria-label="Close">✕</button></div><p class="small muted" style="margin:4px 0 10px">How each kind of workout works, and how BellForge runs it for you.</p>${fmtGuideHTML(hi)}</div>`;
+  box.addEventListener('click',e=>{ if(e.target===box) box.remove(); }); document.body.appendChild(box); const on=box.querySelector('.fmtg.on'); if(on) setTimeout(()=>on.scrollIntoView({block:'center'}),60); }
 
 /* ---------- Workout library (1.0.18): designed collections ----------
    Each collection has its own move slots, so every session is balanced (for example hinge, squat, push, pull, core),
@@ -900,6 +985,7 @@ const COLS=[
   blurb:'Loaded carries and grip work that build a strong, steady body.',A:['Vise','Clamp','Ironhand','Farmer','Porter','Talon'],B:['Carry','Grip','Haul','March','Load']}
 ];
 const COLM=Object.fromEntries(COLS.map(c=>[c.k,c]));
+COLM.tab={k:'tab',name:'Tabata',code:'TB',hero:'sw2',blurb:'20 seconds all-out, 10 seconds rest, 8 rounds per move. Short, sharp and sweaty.'};
 COLM.orig={k:'orig',name:'BellForge Originals',code:'OG',hero:'oct',blurb:'Signature workouts you will only find in BellForge.'};
 const ROMAN = ['','',' II',' III',' IV',' V',' VI',' VII',' VIII'];
 function pick(r,arr){ return arr[Math.floor(r()*arr.length)]; }
@@ -993,10 +1079,15 @@ function buildLibrary(){
   OR.forEach((d,i)=>{ const w={...d,id:out.length+1,col:'orig',original:true,code:'OG-'+String(i+1).padStart(2,'0'),credit:'BellForge original',items:d.items.map(x=>({...x}))}; out.push(finishWorkout(w)); });
   return out;
 }
-function workSecs(ex,item,repsOverride){
+// Rep pace for custom workouts: how long a set of reps takes. Built-in workouts keep the standard timing (1).
+const PACE={quick:[0.6,'Quick','about 1–1.5 s a rep'],normal:[0.8,'Normal','about 2 s a rep'],slow:[1,'Slow & controlled','about 2.5–3 s a rep'],custom:[0,'My own pace','set seconds per rep']};
+function workSecs(ex,item,repsOverride,pace,sprC){
   if(item.secs) return item.secs*(ex.sided?2:1);
+  if(item.t&&repsOverride==null) return item.t;   // the person set this set's time themselves
   const reps = repsOverride!=null?repsOverride:item.reps;
-  return Math.max(10,Math.round(reps*(ex.spr||2.5)*(ex.sided?2:1)));
+  if(pace==='custom'&&+sprC>0) return Math.max(5,Math.round(reps*sprC*(ex.sided?2:1)));
+  const m=(PACE[pace]||[1])[0];
+  return Math.max(8,Math.round(reps*(ex.spr||2.5)*(ex.sided?2:1)*m));
 }
 function rxText(ex,item,w){
   if(item.txt) return item.txt;
@@ -1013,14 +1104,14 @@ const REST_AUTO={1:30,2:25,3:20};
 function prefsNow(){ try{ return S.prefs||{}; }catch(e){ return null; } } // null while the library is first built
 function adjNow(){ try{ return S.adj||0; }catch(e){ return 0; } }
 function restMoveSecs(w){ if(w&&w.custom) return w.restEx; const P=prefsNow(); if(!P) return w.restEx!=null?w.restEx:(REST_AUTO[w.lv]||20); const v=P.restMove; const a=adjNow(); const d=a>=3?-5:a<0?5*-a:0;
-  return (v&&v!=='auto')? Math.max(10,+v) : Math.max(15,(REST_AUTO[P.level||w.lv]||w.restEx)+d); }
+  if(String(v)==='0') return 0; return (v&&v!=='auto')? Math.max(10,+v) : Math.max(15,(REST_AUTO[P.level||w.lv]||w.restEx)+d); }
 function restRoundSecs(w){ if(w&&w.custom) return w.restRound; const P=prefsNow(); if(!P) return w.restRound!=null?w.restRound:60; const v=P.restRound; const a=adjNow(); const d=a>=3?-10:a<0?10*-a:0;
   return (v&&v!=='auto')? +v : Math.max(30,w.restRound+d); }
 function buildSteps(w){
   const it=w.items.filter(i=>!i.fin), fin=w.items.find(i=>i.fin);
   const S=[{k:'ready',secs:10,label:'Get ready',ex:it[0].ex}];
-  const work=(item,reps,round)=>{ const ex=EXM[item.ex]; const rr=(reps!=null?reps:item.reps); const tgt = item.secs? item.secs+'s'+(ex.sided?' / side':'') : rr+(rr===1?' rep':' reps')+(ex.sided?' / side':''); S.push({k:'work',ex:item.ex,secs:workSecs(ex,item,reps),label:ex.name,target:tgt,round}); };
-  const rest=(secs,next,label)=>S.push({k:'rest',secs,label:label||'Rest',ex:next});
+  const work=(item,reps,round)=>{ const ex=EXM[item.ex]; const rr=(reps!=null?reps:item.reps); const tgt = item.secs? item.secs+'s'+(ex.sided?' / side':'') : rr+(rr===1?' rep':' reps')+(ex.sided?' / side':''); S.push({k:'work',ex:item.ex,secs:workSecs(ex,item,reps,w.pace,w.sprC),label:ex.name,target:tgt,round}); };
+  const rest=(secs,next,label)=>{ if(secs>0) S.push({k:'rest',secs,label:label||'Rest',ex:next}); };
   if(w.fmt==='circuit'||w.fmt==='complex'){
     for(let r=1;r<=w.rounds;r++){ it.forEach((item,j)=>{ work(item,null,r); if(j<it.length-1 && w.fmt==='circuit') rest(restMoveSecs(w),it[j+1].ex); }); if(r<w.rounds) rest(restRoundSecs(w),it[0].ex,'Round rest'); }
   } else if(w.fmt==='emom'){
@@ -1142,6 +1233,26 @@ MOB_DEFS.forEach(([name,focus,about,moves],i)=>{
   w.steps=mobSteps(moves); w.secs=w.steps.reduce((a,s)=>a+s.secs,0)-10; w.dur=Math.max(3,Math.round(w.secs/60));
   WORKOUTS.push(w);
 });
+// ---- Tabata collection (1.0.26): 15 hand-built sessions, added after the rest of the library so older workout ids stay the same
+const TABATA_DEFS=[
+ ['Tabata Swing Starter',1,['sw2','bsq'],60],
+ ['First Tabata',1,['gs','mc','gb'],60],
+ ['Tabata Core Burn',1,['rt','db','pl'],60],
+ ['Bodyweight Tabata Blitz',1,['bsq','pu','mc','rl'],60],
+ ['Tabata Hinge & Hold',1,['kht','sw2','pl'],60],
+ ['Tabata Swing Inferno',2,['sw2','h2h','js'],60],
+ ['Tabata Thruster Storm',2,['th','row','mc'],60],
+ ['Tabata Total Body',2,['cl','pp','gs','bp'],60],
+ ['Tabata Legs on Fire',2,['gs','lat','js','cur'],60],
+ ['Bodyweight Tabata Engine',2,['bp','js','mc','pk'],60],
+ ['Tabata Upper Body Burner',2,['pp','row','pu','hp'],60],
+ ['Tabata Core Crusher',2,['rt','sup','f8','mc'],60],
+ ['Tabata Snatch Test',3,['sn','bp'],45],
+ ['Tabata Gauntlet',3,['sn','th','h2h','ppu','js'],45],
+ ['Tabata Double Trouble',3,['dcl','dfs','dpr'],45]];
+TABATA_DEFS.forEach(([name,lv,moves,rr],i)=>{ if(moves.some(id=>!EXM[id])) return;
+  const w={id:WORKOUTS.length+1,col:'tab',lv,fmt:'tabata',name,code:'TB-'+String(i+1).padStart(2,'0'),restRound:rr,items:moves.map(id=>({ex:id,reps:10}))};
+  WORKOUTS.push(finishWorkout(w)); });
 const MOBILITY=WORKOUTS.filter(w=>w.mob);
 const mobByName=n=>MOBILITY.find(w=>w.name===n);
 const classicByName=n=>CLASSICS.find(w=>w.name===n);
@@ -1249,6 +1360,7 @@ if(S && S.v===2){
 }
 if(!S || S.v!==3) S=seedState();
 if(String(S.prefs&&S.prefs.restMove)==='5') S.prefs.restMove='auto';
+applyGear();
 if(S.meal && (S.meal.deliver || S.meal.order!==undefined)){ ['deliver','day','order'].forEach(k=>delete S.meal[k]); S.meal.plan=null; S.meal.got={}; if(S.meal.portion==='regular') S.meal.portion='1'; if(S.meal.portion==='large') S.meal.portion='1.5'; }
 if(S.lib!==18){ S.saved=[]; S.enrolled={}; S.shuf=null; S.lib=18; } // 1.0.18 rebuilt the workout library from scratch
 if(!S.prefs.unit) S.prefs.unit=/^en-(US|LR|MM)$/i.test(navigator.language||'')?'lb':'kg';
@@ -1293,18 +1405,18 @@ function mywList(){ if(!Array.isArray(S.myw)) S.myw=[]; return S.myw; }
 function mywDirty(){ MYC={}; }
 function myW(id){ if(!(id in MYC)){ const d=mywList().find(x=>x.id===id); MYC[id]=d?matW(d):null; } return MYC[id]||undefined; }
 function matW(d){
-  const items=(d.items||[]).filter(i=>i&&EXM[i.ex]).slice(0,12).map(i=>i.secs?{ex:i.ex,secs:clampN(i.secs,5,600,30)}:{ex:i.ex,reps:clampN(i.reps,1,100,8)});
+  const items=(d.items||[]).filter(i=>i&&EXM[i.ex]).slice(0,12).map(i=>i.secs?{ex:i.ex,secs:clampN(i.secs,5,600,30)}:{ex:i.ex,reps:clampN(i.reps,1,100,8),...(+i.t>0?{t:clampN(i.t,5,600,30)}:{})});
   if(!items.length) return null; const exs=items.map(i=>EXM[i.ex]);
   const lad=(Array.isArray(d.rungs)&&d.rungs.length?d.rungs:[1,2,3,4,5]).slice(0,12).map(n=>clampN(n,1,50,1));
   const w={id:d.id,custom:true,code:d.code?'#'+d.code:'MY WORKOUT',name:String(d.name||'My workout').slice(0,40),notes:String(d.notes||'').slice(0,400),
-    fmt:BFMTS.some(f=>f[0]===d.fmt)?d.fmt:'circuit',lv:Math.max(1,...exs.map(e=>e.lv||1)),rounds:clampN(d.rounds,1,12,3),minutes:clampN(d.minutes,4,60,12),rungs:lad,
+    fmt:BFMTS.some(f=>f[0]===d.fmt)?d.fmt:'circuit',lv:[1,2,3].includes(+d.lv)?+d.lv:Math.max(1,...exs.map(e=>e.lv||1)),lvSet:[1,2,3].includes(+d.lv),pace:PACE[d.pace]?d.pace:null,sprC:Math.max(0.5,Math.min(10,+d.sprC||2)),rounds:clampN(d.rounds,1,12,3),minutes:clampN(d.minutes,4,60,12),rungs:lad,
     restEx:clampN(d.restEx,0,180,20),restRound:clampN(d.restRound,0,300,60),items,focus:'Custom',bw:exs.every(e=>!isBell(e)),
     equip:exs.some(e=>e.dbl)?'Double bells':'Single bell',gear:[],space:'small',tier:'free',
     by:d.by||null,cid:d.cid||null,shareCode:d.code||null,vis:d.vis||'private',mine:!d.by,done:d.done||0,saves:d.saves||0,src:d};
   return restamp(w);
 }
-function draftFrom(w){ const s=w.src||w; return {id:w.mine?w.id:null,name:w.mine?w.name:(w.name+' (my version)').slice(0,40),notes:w.notes||'',fmt:w.fmt,rounds:w.rounds,minutes:w.minutes,rungs:w.rungs.slice(),restEx:w.restEx,restRound:w.restRound,items:w.items.map(i=>({...i})),vis:w.mine?(s.vis||'private'):'private'}; }
-function newDraft(){ return {id:null,name:'',notes:'',fmt:'circuit',rounds:3,minutes:12,rungs:[1,2,3,4,5],restEx:20,restRound:60,items:[],vis:signedIn()?'friends':'private'}; }
+function draftFrom(w){ const s=w.src||w; return {id:w.mine?w.id:null,name:w.mine?w.name:(w.name+' (my version)').slice(0,40),notes:w.notes||'',fmt:w.fmt,lv:w.lvSet?w.lv:0,pace:w.pace||'normal',sprC:w.sprC||2,rounds:w.rounds,minutes:w.minutes,rungs:w.rungs.slice(),restEx:w.restEx,restRound:w.restRound,items:w.items.map(i=>({...i})),vis:w.mine?(s.vis||'private'):'private'}; }
+function newDraft(){ return {id:null,name:'',notes:'',fmt:'circuit',lv:0,pace:'normal',sprC:2,rounds:3,minutes:12,rungs:[1,2,3,4,5],restEx:20,restRound:60,items:[],vis:signedIn()?'friends':'private'}; }
 function nextMywId(){ const L=mywList(); const used=new Set(L.map(x=>x.id)); for(let i=5001;i<9000;i++) if(!used.has(i)) return i; return null; }
 function exAmtDefault(ex){ const e=EXM[ex]; return e.unit==='sec'?{secs:30}:{reps:e.sided?6:10}; }
 
@@ -1518,23 +1630,29 @@ function premTodayCard(){ if(!locked()||(S.premHide&&S.premHide>Date.now())) ret
 function vBuild(){
   const D=UI.bd||(UI.bd=newDraft()); const f=D.fmt; const amt=f==='circuit'||f==='complex'||f==='emom'||f==='amrap';
   const est=D.items.length?matW({...D,id:0}):null;
+  const autoLv=D.items.length?Math.max(1,...D.items.map(i=>EXM[i.ex].lv||1)):0, repPaced=f==='circuit'||f==='complex';
+  const setT=(it)=>workSecs(EXM[it.ex],{reps:it.reps},null,D.pace||'normal',D.sprC);
   const num=(k,lab,min,max,suf)=>`<label class="f bdnum">${lab}<span class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" inputmode="numeric" data-bd="${k}" min="${min}" max="${max}" value="${D[k]}"><span class="small muted">${suf||''}</span></span></label>`;
-  const opts=f==='circuit'?num('rounds','Rounds',1,12)+num('restEx','Rest between moves',0,180,'sec')+num('restRound','Rest between rounds',0,300,'sec')
+  const opts=f==='circuit'?num('rounds','Rounds',1,12)+(+D.restEx===0?'':num('restEx','Rest between moves',0,180,'sec'))+num('restRound','Rest between rounds',0,300,'sec')+`<label class="keep" style="margin:0;flex-basis:100%"><input type="checkbox" data-bdcont="1" ${+D.restEx===0?'checked':''}><span><b>Continuous rounds:</b> go straight from move to move, rest only after the round</span></label>`
     :f==='complex'?num('rounds','Rounds',1,12)+num('restRound','Rest between rounds',0,300,'sec')
     :f==='emom'||f==='amrap'?num('minutes','Minutes',4,60)
     :f==='ladder'?`<label class="f">Rungs<select data-bdsel="rungs">${LADDERS.map((r,i)=>`<option value="${i}" ${r.join()===D.rungs.join()?'selected':''}>${r.join('-')}</option>`).join('')}</select></label>${num('restEx','Rest between moves',0,180,'sec')}${num('restRound','Rest between rungs',0,300,'sec')}`
     :num('restRound','Rest between moves',0,300,'sec');
   const rows=D.items.map((it,i)=>{ const e=EXM[it.ex]; return `<div class="bdrow">
       <div class="bdtop"><span class="bdn num">${i+1}</span><img class="bdimg" src="${e.img}" alt="" loading="lazy"><div class="bdinfo"><b>${esc(e.name)}</b><span class="small muted">${esc(e.focus)}${e.sided?' · each side':''}</span></div><button class="iconbtn" data-act="bdrm" data-i="${i}" aria-label="Remove ${esc(e.name)}">✕</button></div>
-      <div class="bdbot">${amt?`<input type="number" inputmode="numeric" class="bdamt" data-bdi="${i}" min="1" max="600" value="${it.secs||it.reps}" aria-label="Amount for ${esc(e.name)}"><select data-bdu="${i}" aria-label="Unit"><option value="reps" ${it.secs?'':'selected'}>reps</option><option value="secs" ${it.secs?'selected':''}>sec</option></select>`:`<span class="small muted">${f==='ladder'?'Reps follow the rungs':'20s on, 10s off × 8'}</span>`}
+      <div class="bdbot">${amt?`<input type="number" inputmode="numeric" class="bdamt" data-bdi="${i}" min="1" max="600" value="${it.secs||it.reps}" aria-label="Amount for ${esc(e.name)}"><select data-bdu="${i}" aria-label="Unit"><option value="reps" ${it.secs?'':'selected'}>reps</option><option value="secs" ${it.secs?'selected':''}>sec</option></select>${repPaced&&!it.secs?`<label class="bdset"><input type="number" inputmode="numeric" class="bdamt" data-bdt="${i}" min="5" max="600" placeholder="${setT(it)}" value="${it.t||''}" aria-label="Seconds for this set of ${esc(e.name)}"><span class="small muted">sec/set${e.sided?' (both sides)':''}</span></label>`:''}`:`<span class="small muted">${f==='ladder'?'Reps follow the rungs':'20s on, 10s off × 8'}</span>`}
         <span style="flex:1"></span><button class="iconbtn" data-act="bdmv" data-i="${i}" data-d="-1" aria-label="Move up" ${i?'':'disabled'}>↑</button><button class="iconbtn" data-act="bdmv" data-i="${i}" data-d="1" aria-label="Move down" ${i<D.items.length-1?'':'disabled'}>↓</button></div></div>`; }).join('');
   const visOpt=[['private','Just me'],['friends','My friends'],['public','Everyone (public)']];
   return `<button class="btn ghost sm" data-act="bdcancel" style="padding-left:0;margin-bottom:10px">← ${D.id?'Back to workout':'Community'}</button>
   <div class="head"><div><h1>${D.id?'Edit workout':'Build a workout'}</h1><p class="sub">Pick your moves, set the format, and BellForge runs the timer, rest and voice coaching for you.</p></div></div>
   <div class="panel stack" style="margin-bottom:14px">
     <label class="f">Name<input type="text" id="bd-name" data-bd="name" maxlength="40" placeholder="e.g. Saturday Swing Burner" value="${esc(D.name)}"></label>
-    <label class="f">Format<select data-bdsel="fmt">${BFMTS.map(([k,n])=>`<option value="${k}" ${k===f?'selected':''}>${n}</option>`).join('')}</select><span class="small muted">${esc(BFMTS.find(x=>x[0]===f)[2])}</span></label>
+    <label class="f">Format<select data-bdsel="fmt">${BFMTS.map(([k,n])=>`<option value="${k}" ${k===f?'selected':''}>${n}</option>`).join('')}</select><span class="small muted">${esc(BFMTS.find(x=>x[0]===f)[2])} <button class="infobtn" data-act="fmtinfo" data-f="${f}" type="button">What do these mean?</button></span></label>
     <div class="bdopts">${opts}</div>
+    <div class="bdopts"><label class="f">Level<select data-bdsel="lv"><option value="0" ${!+D.lv?'selected':''}>Auto: ${autoLv?LV[autoLv].name:'from your moves'}</option>${[1,2,3].map(n=>`<option value="${n}" ${+D.lv===n?'selected':''}>${LV[n].name}</option>`).join('')}</select></label>
+      ${repPaced?`<label class="f">Rep pace<select data-bdsel="pace">${Object.entries(PACE).map(([k,v])=>`<option value="${k}" ${(D.pace||'normal')===k?'selected':''}>${v[1]} (${v[2]})</option>`).join('')}</select></label>`:''}
+      ${repPaced&&D.pace==='custom'?`<label class="f bdnum">Seconds per rep<span class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" inputmode="decimal" step="0.5" min="0.5" max="10" data-bdspr="1" value="${D.sprC||2}"><span class="small muted">sec a rep</span></span></label>`:''}</div>
+    ${repPaced?'<span class="small muted">Sets of reps are timed from your pace. Tap a move\'s time below to set it exactly.</span>':''}
   </div>
   <div class="panel" style="margin-bottom:14px"><div class="row between"><h3>Moves <span class="small muted num">${D.items.length}/12</span></h3><button class="btn sm pri" data-act="bdpick" ${D.items.length>=12?'disabled':''}>+ Add moves</button></div>
     ${rows?`<div class="bdlist">${rows}</div>`:`<p class="small muted" style="margin-top:8px">No moves yet. Tap <b>Add moves</b> to pick from ${EX.filter(e=>!e.mob).length} kettlebell and bodyweight moves, each with form tips.</p>`}</div>
@@ -1564,7 +1682,7 @@ async function saveDraft(){ const D=UI.bd; if(!D) return; D.name=(D.name||'').tr
   const L=mywList(); let d=D.id?L.find(x=>x.id===D.id):null;
   if(!d&&locked()&&mineCount()>=FREE_BUILDS) return paywall('build');
   if(!d){ const id=nextMywId(); if(!id) return toast('You have the maximum number of workouts. Delete one first.'); d={id,k:uwRid(),created:iso(TODAY)}; L.push(d); }
-  Object.assign(d,{name:D.name,notes:(D.notes||'').trim(),fmt:D.fmt,rounds:D.rounds,minutes:D.minutes,rungs:D.rungs,restEx:D.restEx,restRound:D.restRound,items:D.items.map(i=>i.secs?{ex:i.ex,secs:i.secs}:{ex:i.ex,reps:i.reps}),vis:signedIn()?D.vis:'private'});
+  Object.assign(d,{name:D.name,notes:(D.notes||'').trim(),fmt:D.fmt,lv:+D.lv||0,pace:D.pace||'normal',sprC:+D.sprC||2,rounds:D.rounds,minutes:D.minutes,rungs:D.rungs,restEx:D.restEx,restRound:D.restRound,items:D.items.map(i=>i.secs?{ex:i.ex,secs:i.secs}:{ex:i.ex,reps:i.reps,...(i.t?{t:i.t}:{})}),vis:signedIn()?D.vis:'private'});
   delete d.by; mywDirty(); save(); const wasNew=!D.id; UI.bd=null;
   const ok=await syncMine(d); location.hash='w-'+d.id; route();
   toast(d.vis==='private'?'Saved to My workouts':ok?(d.vis==='public'?'Saved and shared with everyone':'Saved and shared with your friends'):'Saved on this phone');
@@ -1573,7 +1691,7 @@ async function saveDraft(){ const D=UI.bd; if(!D) return; D.name=(D.name||'').tr
 async function syncMine(d){ if(!signedIn()||CL.noUW) return false;
   try{
     if(d.vis==='private'){ if(d.cid){ await sb.from('user_workouts').delete().eq('id',d.cid); d.cid=null; d.code=null; save(); } return true; }
-    const row={name:d.name,notes:d.notes||null,visibility:d.vis,data:{fmt:d.fmt,rounds:d.rounds,minutes:d.minutes,rungs:d.rungs,restEx:d.restEx,restRound:d.restRound,items:d.items}};
+    const row={name:d.name,notes:d.notes||null,visibility:d.vis,data:{fmt:d.fmt,lv:d.lv||0,pace:d.pace||'normal',sprC:d.sprC||2,rounds:d.rounds,minutes:d.minutes,rungs:d.rungs,restEx:d.restEx,restRound:d.restRound,items:d.items}};
     if(d.cid){ const {error}=await sb.from('user_workouts').update(row).eq('id',d.cid); if(error) throw error; }
     else { let r=await sb.from('user_workouts').insert({...row,owner:uid()}).select('id,code').single(); if(r.error&&/duplicate|unique/i.test(r.error.message||'')) r=await sb.from('user_workouts').insert({...row,owner:uid()}).select('id,code').single(); if(r.error) throw r.error; d.cid=r.data.id; d.code=r.data.code; }
     mywDirty(); save(); CL.cmAt=0; return true;
@@ -1641,7 +1759,7 @@ function customBtns(w){ if(w.mine) return `<button class="btn" data-act="bdedit"
   const saved=mywList().some(x=>x.id===w.id);
   return `${w.ownCloud?'':`<button class="btn" data-act="${saved?'wunsave':'wsavec'}" data-id="${w.id}">${saved?'Saved to My workouts ✓':'Save to My workouts'}</button>`}<button class="btn" data-act="wcopy" data-id="${w.id}">Make my own version</button><button class="btn" data-act="wshare" data-id="${w.id}">Share</button>${w.by&&signedIn()?`<button class="btn ghost sm" data-act="wreport" data-id="${w.id}">Report this workout</button>`:''}`; }
 function saveCommunity(w){ const L=mywList(); if(L.some(x=>x.cid===w.cid)) return; const id=nextMywId(); if(!id) return toast('You have the maximum number of workouts. Delete one first.');
-  L.push({id,k:uwRid(),created:iso(TODAY),name:w.name,notes:w.notes,fmt:w.fmt,rounds:w.rounds,minutes:w.minutes,rungs:w.rungs,restEx:w.restEx,restRound:w.restRound,items:w.items.map(i=>({...i})),cid:w.cid,code:w.shareCode,by:w.by,vis:w.vis,done:w.done,saves:w.saves+1});
+  L.push({id,k:uwRid(),created:iso(TODAY),name:w.name,notes:w.notes,fmt:w.fmt,lv:w.lvSet?w.lv:0,pace:w.pace||null,sprC:w.sprC||2,rounds:w.rounds,minutes:w.minutes,rungs:w.rungs,restEx:w.restEx,restRound:w.restRound,items:w.items.map(i=>({...i})),cid:w.cid,code:w.shareCode,by:w.by,vis:w.vis,done:w.done,saves:w.saves+1});
   mywDirty(); save(); if(signedIn()&&w.cid) sb.from('workout_marks').insert({workout_id:w.cid,user_id:uid(),kind:'save'}).then(()=>{},()=>{}); CL.cmAt=0;
   if(UI.peekMap) delete UI.peekMap[w.cid]; location.hash='w-'+id; toast('Saved to My workouts'); }
 function markDone(w){ if(!w||!w.cid||w.mine||!signedIn()||CL.noUW) return; sb.from('workout_marks').insert({workout_id:w.cid,user_id:uid(),kind:'done'}).then(()=>{},()=>{}); }
@@ -1655,6 +1773,14 @@ function shareWorkout(w){ const go=async()=>{ const code=w.shareCode||(mywList()
     shareText(text,'BellForge workout',null,code?linkFor({w:code}):null); };
   if(w.mine&&(!signedIn()||w.vis==='private')){ if(!signedIn()){ toast('Sign in to share your workouts'); return; } return wshareSheet(w); }
   go(); }
+// Challenge friends to any workout. A custom workout that only lives on this phone is shared with friends first, so they can open and do it.
+async function chalWorkout(id){ let w=W(id); if(!w) return;
+  if(w.custom&&w.mine&&!w.cid){
+    if(!signedIn()){ toast('Sign in to challenge friends to your workouts'); return; }
+    const d=mywList().find(x=>x.id===w.id); if(!d) return; d.vis='friends'; mywDirty(); save();
+    if(!(await syncMine(d))) return; w=myW(d.id); toast('Shared with your friends so they can do it');
+  }
+  UI.contestDraft={name:(w.name+' Showdown').slice(0,40),metric:'workout',days:7,wid:w.id,wcid:w.cid||null,wname:w.name,stake:''}; location.hash='friends'; }
 function wshareSheet(w){ document.querySelectorAll('#wsmodal').forEach(x=>x.remove()); const box=document.createElement('div'); box.className='celeb'; box.id='wsmodal'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Share workout');
   box.innerHTML=`<div class="celeb-card" style="text-align:left"><h2>Share ${esc(w.name)}</h2><p class="small muted" style="margin:4px 0 12px">This workout is only on your phone. Who should be able to see it?</p>
     <div class="stack"><button class="btn pri wide" data-act="wsvis" data-id="${w.id}" data-v="friends">My friends</button><button class="btn wide" data-act="wsvis" data-id="${w.id}" data-v="public">Everyone (shows in Discover)</button><button class="btn ghost wide" data-act="wsclose">Cancel</button></div></div>`;
@@ -1716,7 +1842,7 @@ function sized(w,len){ if(!len||w.classic||w.mob) return w; const x={...w,items:
 function tuned(w){ const a=Math.max(-2,Math.min(2,S.adj||0)); if(!a||w.classic||w.mob) return w; const f=1+0.1*a;
   return restamp({...w,items:w.items.map(i=>i.fin?i:i.secs?{...i,secs:Math.max(10,Math.round(i.secs*f/5)*5)}:{...i,reps:Math.max(1,Math.round(i.reps*f))})}); }
 function eff(w0){ const {w,swapped}=withSwaps(w0); return {w:tuned(sized(shuffled(w,UI.vary[w0.id]),UI.len[w0.id])),swapped}; }
-function startW(w0,prog){ const {w,swapped}=eff(w0); loadTimer((w0.fmt==='classic'||w0.mob)?w.steps:buildSteps(w),w0.id,w0.name); T.wobj=w; T.prog=prog||null; if(swapped.length) toast('No pull-up bar: swapped '+swapped.join(', ')); }
+function startW(w0,prog){ const {w,swapped}=eff(w0); loadTimer((w0.fmt==='classic'||w0.mob)?w.steps:buildSteps(w),w0.id,w0.name); T.wobj=w; T.prog=prog||null; if(swapped.length) toast('Swapped for your gear: '+swapped.join(', ')); }
 function tuneTxt(){ const a=S.adj||0; return a===0?'Standard. Rate each workout and BellForge adjusts the next ones.':a>0?`+${Math.min(a,2)*10}% reps${a>=3?', 5s less rest':''}${a>=4?', ready for a heavier bell':''}`:`${a*10}% reps, ${-a*5}s more rest`; }
 function contestDays(c){ const st=fromIso(c.start), en=fromIso(c.end); const len=Math.round((en-st)/864e5)+1; const el=Math.min(len,Math.max(0,Math.floor((TODAY-st)/864e5)+1)); return {len,el,left:Math.max(0,len-el)}; }
 function friend(id){ return S.friends.find(f=>f.id===id); }
@@ -2378,9 +2504,10 @@ function vSetup(){
       ${[[1,'Beginner','New to kettlebells'],[2,'Intermediate','Comfortable with swings and cleans'],[3,'Advanced','Snatches, get-ups, double bells']].map(([l,n,d])=>`<button type="button" class="opt" data-act="su" data-k="level" data-v="${l}" aria-pressed="${U.level===l}">${n}<span>${d}</span></button>`).join('')}</div></div>
     <div><div class="lbl" style="margin-bottom:8px">Workouts per week</div><div class="seg">${[2,3,4,5,6].map(n=>`<button type="button" data-act="su" data-k="goal" data-v="${n}" aria-pressed="${U.goal===n}">${n}</button>`).join('')}</div></div>
     <div><div class="lbl" style="margin-bottom:8px">Do you have a kettlebell?</div><div class="opts">
-      <button type="button" class="opt" data-act="su" data-k="bell" data-v="1" aria-pressed="${U.bell}">Yes<span>Show me kettlebell workouts</span></button>
+      <button type="button" class="opt" data-act="su" data-k="bell" data-v="1" aria-pressed="${U.bell&&!U.db}">Yes<span>Show me kettlebell workouts</span></button>
+      <button type="button" class="opt" data-act="su" data-k="bell" data-v="db" aria-pressed="${!!U.db}">I have a dumbbell<span>Same workouts, with dumbbell tips on every move</span></button>
       <button type="button" class="opt" data-act="su" data-k="bell" data-v="0" aria-pressed="${!U.bell}">Not yet<span>Start with bodyweight workouts</span></button></div></div>
-    ${U.bell?`<div><div class="row between" style="margin-bottom:8px"><div class="lbl">Which bells do you have? <span class="muted" style="text-transform:none;letter-spacing:0">Optional</span></div><div class="seg" role="group" aria-label="Units">${['kg','lb'].map(u=>`<button type="button" data-act="su" data-k="unit" data-v="${u}" aria-pressed="${U.unit===u}">${u}</button>`).join('')}</div></div>
+    ${U.bell&&!U.db?`<div><div class="row between" style="margin-bottom:8px"><div class="lbl">Which bells do you have? <span class="muted" style="text-transform:none;letter-spacing:0">Optional</span></div><div class="seg" role="group" aria-label="Units">${['kg','lb'].map(u=>`<button type="button" data-act="su" data-k="unit" data-v="${u}" aria-pressed="${U.unit===u}">${u}</button>`).join('')}</div></div>
       <div class="bellchips">${BELL_SIZES[U.unit].map(v=>`<button type="button" class="chipbtn" data-act="subell" data-v="${v}" aria-pressed="${U.bells.includes(v)}">${v}</button>`).join('')}</div>
       <label class="chk"><input type="checkbox" id="su-pair" ${U.pair?'checked':''}> I have a matching pair</label>
       <p class="small muted" style="margin-top:4px">BellForge suggests which bell to use for each move.</p></div>`:''}
@@ -2490,9 +2617,10 @@ function vWorkouts(){
   const seg=`<div class="seg" role="group" aria-label="Browse"><button data-act="fview" data-m="mine" aria-pressed="${F.view==='mine'}">Community</button><button data-act="fview" data-m="cols" aria-pressed="${F.view==='cols'}">Collections</button><button data-act="fview" data-m="classic" aria-pressed="${F.view==='classic'}">Classics</button><button data-act="fview" data-m="mob" aria-pressed="${F.view==='mob'}">Stretch</button><button data-act="fview" data-m="all" aria-pressed="${F.view==='all'}">All</button></div>`;
   if(F.view==='mine') return `<div class="head"><div><h1>Community</h1><p class="sub">Build your own workouts, share them with friends or everyone, and try what other people made.</p></div>${seg}</div>${vMine()}`;
   if(F.view==='cols' && !F.col){
-    const cards=[...COLS.map(c=>c.k),'orig'].map(k=>{ const c=COLM[k], n=WORKOUTS.filter(w=>w.col===k).length;
+    const cards=[...COLS.map(c=>c.k),'tab','orig'].map(k=>{ const c=COLM[k], n=WORKOUTS.filter(w=>w.col===k).length;
       return `<button class="ccard" data-act="fcol" data-c="${k}">${pic(c.hero)}<span class="cc-b"><b>${esc(c.name)}</b><span class="small muted">${esc(c.blurb)}</span><span class="small num">${n} workouts</span></span></button>`; }).join('');
-    return `<div class="head"><div><h1>Workouts</h1><p class="sub">${WORKOUTS.filter(w=>w.col).length} sessions in ${COLS.length} collections plus BellForge Originals, built from ${EX.filter(e=>e.pat).length} moves.</p></div>${seg}</div>
+    return `<div class="head"><div><h1>Workouts</h1><p class="sub">${WORKOUTS.filter(w=>w.col).length} sessions in ${COLS.length} collections plus BellForge Originals, built from ${EX.filter(e=>e.pat).length} moves. <button class="infobtn" data-act="fmtinfo" data-f="">Workout types explained</button></p></div>${seg}</div>
+    ${fmtChips(F)}
     <div class="panel slim cmcta" style="margin-bottom:16px"><div><h3>Community workouts</h3><p class="small muted" style="margin-top:2px">Try workouts other athletes built, or build your own and share it.</p></div><button class="btn sm pri" data-act="fview" data-m="mine">Open</button></div>
     <div class="ccards">${cards}</div>`;
   }
@@ -2502,9 +2630,10 @@ function vWorkouts(){
   const kb=F.view==='cols'||F.view==='all';
   return `
   <div class="head"><div>${C?`<button class="backlink" data-act="fcol" data-c="" style="margin-bottom:4px">‹ All collections</button>`:''}<h1>${C?esc(C.name):'Workouts'}</h1><p class="sub">${sub}</p></div>${seg}</div>
+  ${kb?fmtChips(F):''}
   <div class="filters">${F.view==='mob'?'':lvSeg}<input type="text" class="search" id="wq" placeholder="Search by name, move or code" value="${esc(F.q)}" aria-label="Search workouts"></div>
   <div class="filters">
-    ${F.view==='all'?`<select data-ch="col" aria-label="Collection"><option value="">Any collection</option>${opt([...COLS,COLM.orig].map(c=>[c.k,c.name]),F.col)}</select>`:''}
+    ${F.view==='all'?`<select data-ch="col" aria-label="Collection"><option value="">Any collection</option>${opt([...COLS,COLM.tab,COLM.orig].map(c=>[c.k,c.name]),F.col)}</select>`:''}
     ${kb?`<select data-ch="bells" aria-label="Bells"><option value="">Any bells</option>${opt([['0','No bell'],['1','One bell'],['2','Two bells']],F.bells)}</select>
     <select data-ch="space" aria-label="Space"><option value="">Any space</option>${opt([['small','Small space (no crawling)']],F.space)}</select>
     <select data-ch="fmt" aria-label="Format"><option value="">Any format</option>${opt(Object.entries(FMT).filter(([k])=>k!=='classic'&&k!=='mobility').map(([k,v])=>[k,v.name]),F.fmt)}</select>`:''}
@@ -2550,8 +2679,8 @@ function renderList(){
   mountAll(box);
 }
 function vDetail(w0){
-  const w=eff(w0).w, sv=S.saved.includes(w0.id), tunable=!w0.classic&&!w0.mob, cu=!!w0.custom;
-  const structure = (w.classic||w.mob)? w.score : w.fmt==='circuit'?`${w.rounds} rounds · ${restMoveSecs(w)}s between moves · ${restRoundSecs(w)}s between rounds`
+  const ef=eff(w0), w=ef.w, swapped=ef.swapped.filter(x=>!/Pull-Up/.test(x)), sv=S.saved.includes(w0.id), tunable=!w0.classic&&!w0.mob, cu=!!w0.custom;
+  const structure = (w.classic||w.mob)? w.score : w.fmt==='circuit'?`${w.rounds} rounds · ${restMoveSecs(w)?restMoveSecs(w)+'s between moves':'no rest between moves'} · ${restRoundSecs(w)}s between rounds`
     : w.fmt==='emom'?`${w.minutes} minutes, rotating through ${w.items.length} moves`
     : w.fmt==='amrap'?`${w.minutes} minutes, as many rounds as possible`
     : w.fmt==='ladder'?`Rungs of ${w.rungs.join(', ')} · ${restMoveSecs(w)}s between moves · ${restRoundSecs(w)}s between rungs`
@@ -2568,7 +2697,7 @@ function vDetail(w0){
         ${w.mob||w.original?`<p class="muted" style="margin-top:6px;max-width:62ch">${esc(w.about)}</p>`:''}${w.classic?`<p style="margin-top:6px;font-weight:600">${esc(w.credit)}</p><p class="muted" style="margin-top:4px;max-width:62ch">${esc(w.about)}</p>`:w.original?'':`<p class="muted" style="margin-top:6px;max-width:62ch">${FMT[w.fmt].desc}</p>`}
         <div class="facts">
           <div><span>Level</span><b><span class="chip lvchip ${LV[w.lv].cls}" style="font-size:13px">${LV[w.lv].name}</span></b></div>
-          <div><span>Format</span><b>${w.classic?'Kettlebell classic':w.mob?'Stretch & mobility':FMT[w.fmt].name}</b></div>
+          <div><span>Format</span><b>${w.classic?'Kettlebell classic':w.mob?'Stretch & mobility':FMT[w.fmt].name}<button class="infobtn" data-act="fmtinfo" data-f="${w.classic?'classic':w.mob?'mobility':w.fmt}" aria-label="What is this workout type?">ⓘ</button></b></div>
           <div><span>Time</span><b class="num">${w.dur} min</b></div>
           <div><span>Calories (est.)</span><b class="num">${kcalRange(w)}</b></div>
           ${w.mob?`<div><span>Focus</span><b>${esc(w.focus)}</b></div>`:''}
@@ -2577,6 +2706,7 @@ function vDetail(w0){
         <p class="small muted" style="margin-top:10px">${structure}</p>
         ${tunable&&lens.length>1?`<div class="lens"><span class="lbl">Length · standard is ${w0.dur} min</span><div class="seg" role="group" aria-label="Length">${lens.slice().sort((a,b)=>a[1]-b[1]).map(([v,d])=>`<button data-act="wlen" data-id="${w0.id}" data-v="${v}" aria-pressed="${curLen===v}">${d} min</button>`).join('')}</div></div>`:''}
         ${tunable&&S.adj?`<p class="small" style="margin-top:8px"><b>Tuned for you:</b> ${esc(tuneTxt())}</p>`:''}
+        ${dbOn()&&!w.bw?`<div class="note" style="margin-top:12px"><span><b>Dumbbell mode:</b> the pictures show a kettlebell. Each move starts with a tip on how to hold your dumbbell.${swapped&&swapped.length?' Swapped: '+esc(swapped.join(', '))+'.':''}</span></div>`:''}
         ${fresh.length?`<div class="note" style="margin-top:12px"><span><b>New skill:</b> ${fresh.map(id=>esc(EXM[id].name)).join(', ')}. Use a light bell, read the cues below, and use the easier option until it feels smooth.</span></div>`:''}
         <div style="margin-top:14px"><div class="row between" style="margin-bottom:6px"><span class="lbl">Muscles worked</span>${LEGEND}</div>${(m=>musChips(m.prim,m.sec))(workoutMuscles(w))}</div>
       </div>
@@ -2585,8 +2715,8 @@ function vDetail(w0){
         ${tunable&&warm?`<button class="btn" data-act="start" data-id="${warm.id}">Warm up first · ${warm.dur} min</button>`:''}
         ${cu?customBtns(w0):''}
         ${tunable&&!cu?`<button class="btn" data-act="wshuf" data-id="${w0.id}">Shuffle moves</button>${UI.vary[w0.id]?`<button class="btn ghost sm" data-act="wunshuf" data-id="${w0.id}">Back to the original moves</button>`:''}`:''}
-        ${cu?'':`<button class="btn" data-act="save" data-id="${w0.id}" aria-pressed="${sv}">${sv?'Saved for offline':'Save for offline'}</button>
-        <button class="btn" data-act="challenge" data-id="${w0.id}">Challenge a friend</button>`}
+        ${cu?'':`<button class="btn" data-act="save" data-id="${w0.id}" aria-pressed="${sv}">${sv?'Saved for offline':'Save for offline'}</button>`}
+        <button class="btn" data-act="challenge" data-id="${w0.id}">Challenge a friend</button>
         ${w.bw?'':`<a class="btn ghost sm" href="${shopUrl('kb')}" target="_blank" rel="noopener">Need a kettlebell? Shop now</a>`}
       </div>
     </div>
@@ -2632,11 +2762,20 @@ function say(text,delay){ if(S.prefs.voice===false||S.prefs.sound==='off'||!text
   setTimeout(()=>{ try{ const TTS=NP('TextToSpeech'); if(TTS){ TTS.speak({text,lang:'en-US',rate:1.05,volume:1,category:'ambient'}).catch(()=>{}); return; }
     if(window.speechSynthesis){ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text); u.rate=1.05; u.volume=1; speechSynthesis.speak(u); } }catch(e){} }, delay||0); }
 function flash(kind){ const f=$('#flash'); if(!f) return; f.className=''; void f.offsetWidth; f.className='on '+kind; }
+// Hype coach: short motivational lines mixed into the voice cues (Settings > Voice cues)
+const HYPE={praise:['Good work!','Nice work!','Strong set!',"That's how it's done!",'Great job!','Beautiful reps!','You crushed that!','Way to work!','Solid!','Love it!'],
+  go:['You got this.','Stay locked in.',"Let's go!",'Strong and smooth.','Own every rep.','Breathe and drive.','Lock in.','Make it count.'],
+  half:['Halfway. Stay locked in.','Halfway there. Keep pushing.','Halfway. You got this.','Halfway. Strong and steady.'],
+  last:['Last one. Finish strong!','Final move. Empty the tank!','Last one. Make it your best!']};
+const hypeOn=()=>S.prefs.hype!==false;
+function hype(k){ const L=HYPE[k]; T.hypeLast=T.hypeLast||{}; let x; do{ x=L[Math.floor(Math.random()*L.length)]; }while(L.length>1&&x===T.hypeLast[k]); T.hypeLast[k]=x; return x; }
+const lastWork=()=>!T.steps.slice(T.i+1).some(s=>s.k==='work'||s.k==='emom'||s.k==='amrap');
 const spoken=t=>(t||'').replace(/ · .*/,'').replace(/\/ side/,'per side').replace(/(\d+)s\b/,'$1 seconds');
 function cueStep(st){ if(!st) return; const mob=T.wobj&&T.wobj.mob;
-  if(st.k==='rest'){ chord([784,523],.24,170); buzz(300); flash('rest'); say(mob?`Next: ${EXM[st.ex].name}`:`Rest, ${Math.round(st.secs)} seconds. Next up: ${EXM[st.ex].name}`,450); }
-  else if(st.k==='work'||st.k==='emom'){ chord([880,1318],.22,110); buzz(550); flash('go'); say(mob?`${st.label}`:`Go! ${st.label}. ${spoken(st.target)}`,380); }
-  else if(st.k==='amrap'){ chord([880,1318],.22,110); buzz(550); flash('go'); say('Go! As many rounds as you can.',380); } }
+  const H=hypeOn()&&!mob;
+  if(st.k==='rest'){ chord([784,523],.24,170); buzz(300); flash('rest'); say(mob?`Next: ${EXM[st.ex].name}`:`${H?hype('praise')+' ':''}Rest, ${Math.round(st.secs)} seconds. Next up: ${EXM[st.ex].name}`,450); }
+  else if(st.k==='work'||st.k==='emom'){ chord([880,1318],.22,110); buzz(550); flash('go'); say(mob?`${stepLbl(st)}`:[`Go! ${stepLbl(st)}.`,spoken(st.target).replace(/([^.!?])$/,'$1.'),H?(lastWork()?hype('last'):Math.random()<0.6?hype('go'):''):''].filter(Boolean).join(' '),380); }
+  else if(st.k==='amrap'){ chord([880,1318],.22,110); buzz(550); flash('go'); say(`Go! As many rounds as you can.${H?' '+hype('go'):''}`,380); } }
 /* Keep the screen on during workouts so the timer, and any TV you are mirroring to, never goes dark */
 function keepAwake(on){ if(S.prefs.awake===false) on=false;
   try{ const K=NP('KeepAwake'); if(K){ (on?K.keepAwake():K.allowSleep()).catch(()=>{}); return; }
@@ -2646,20 +2785,20 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 function loadTimer(steps,wid,title){ stopTimer(); steps=steps.map(x=>({...x})); Object.assign(T,{prog:null,wobj:null,effortDone:false,effortMsg:'',steps,i:0,left:steps[0].secs,wid,title,elapsed:0,rounds:0,done:false,beepAt:null,amrapIdx:0}); }
 function stopTimer(){ T.running=false; clearInterval(T.iv); T.iv=null; }
 function startTimer(){ if(T.done||!T.steps.length) return; const first=T.elapsed===0&&T.i===0; T.running=true; T.last=performance.now(); clearInterval(T.iv); T.iv=setInterval(tick,200); keepAwake(true); beep(660,.14);
-  if(first&&T.steps[0].k==='ready') say(`Get ready. First up: ${EXM[T.steps[0].ex].name}`,200); }
+  if(first&&T.steps[0].k==='ready') say(`Get ready. First up: ${EXM[T.steps[0].ex].name}.${hypeOn()&&!(T.wobj&&T.wobj.mob)?" Let's get to work.":''}`,200); }
 function goStep(i,cue){ T.i=i; T.left=T.steps[i].secs; T.beepAt=null; T.half=false; T.amrapIdx=0; renderTimerStage(); if(cue) cueStep(T.steps[i]); }
 function tick(){
   const now=performance.now(), dt=(now-T.last)/1000; T.last=now; T.left-=dt; T.elapsed+=dt;
   const sec=Math.ceil(T.left);
   if(sec<=3 && sec>0 && T.beepAt!==sec){ T.beepAt=sec; beep(1046,.14); if(sec===3) buzz(80); }
   const st=T.steps[T.i];
-  if(!T.half && (st.k==='work') && st.secs>=40 && T.left<=st.secs/2){ T.half=true; if(!(T.wobj&&T.wobj.mob)) say('Halfway'); }
+  if(!T.half && (st.k==='work') && st.secs>=40 && T.left<=st.secs/2){ T.half=true; if(!(T.wobj&&T.wobj.mob)) say(hypeOn()?hype('half'):'Halfway'); }
   if(st.k==='amrap'){ const w=T.wobj||W(T.wid); if(w){ const idx=Math.floor((st.secs-T.left)/8)%w.items.length; if(idx!==T.amrapIdx){ T.amrapIdx=idx; renderTimerStage(); } } }
   if(T.left<=0){ if(T.i<T.steps.length-1){ goStep(T.i+1,true); } else { finish(); return; } }
   updateTimerUI();
 }
 function finish(){
-  stopTimer(); T.done=true; keepAwake(false); chord([784,988,1175,1568],.22,140); buzz(700); say('Workout complete. Great work!',700);
+  stopTimer(); T.done=true; keepAwake(false); chord([784,988,1175,1568],.22,140); buzz(700); say(hypeOn()?['Workout complete. You showed up and got it done!','Workout complete. Great work, that one counts!','Done! Proud of that effort.'][Math.floor(Math.random()*3)]:'Workout complete. Great work!',700);
   const min=Math.max(1,Math.round(T.elapsed/60));
   const hw=T.wobj||(T.wid?W(T.wid):null);
   const xpBefore=totalXP(), lvBefore=levelFor(xpBefore).L;
@@ -2750,7 +2889,7 @@ function renderTimerStage(){
   if(st.k==='amrap' && w){ exId=w.items[T.amrapIdx].ex; head=st.label; sub=`Rounds logged: <b class="num" id="trounds">${T.rounds}</b>`; }
   else if(st.k==='rest'){ head=st.label; sub='Up next: '+esc(EXM[st.ex].name); }
   else if(st.k==='ready'){ head='Get ready'; sub='First up: '+esc(EXM[st.ex].name); }
-  else { head=esc(st.label); sub=esc(st.target||'')+(st.round?` · ${w&&w.fmt==='emom'?'minute':w&&w.fmt==='ladder'?'rung':'round'} ${st.round}`:''); }
+  else { head=esc(stepLbl(st)); sub=esc(st.target||'')+(st.round?` · ${w&&w.fmt==='emom'?'minute':w&&w.fmt==='ladder'?'rung':'round'} ${st.round}`:''); }
   const ex=EXM[exId];
   box.innerHTML=`<div class="tstage"><div class="stage">${demo(exId)}</div>
     <div><div class="lbl">${st.k==='rest'?'Rest':st.k==='ready'?'Starting':'Now'}</div><h2 style="margin-top:4px">${head}</h2><p style="margin-top:6px">${sub}</p>
@@ -2761,7 +2900,7 @@ function renderTimerStage(){
 }
 function renderSteps(){
   const box=$('#tsteps'); if(!box) return;
-  box.innerHTML=T.steps.map((s,i)=>`<div class="${i<T.i||T.done?'done':''} ${i===T.i&&!T.done?'cur':''}"><span class="num muted">${i+1}</span><span>${s.k==='rest'?esc(s.label):s.k==='ready'?'Get ready':esc(s.label)+(s.target?' · '+esc(s.target):'')}</span><span class="num">${mmss(s.secs)}</span></div>`).join('');
+  box.innerHTML=T.steps.map((s,i)=>`<div class="${i<T.i||T.done?'done':''} ${i===T.i&&!T.done?'cur':''}"><span class="num muted">${i+1}</span><span>${s.k==='rest'?esc(s.label):s.k==='ready'?'Get ready':esc(stepLbl(s))+(s.target?' · '+esc(s.target):'')}</span><span class="num">${mmss(s.secs)}</span></div>`).join('');
   const cur=box.querySelector('.cur'); if(cur) box.scrollTop=cur.offsetTop-box.offsetTop-60;
 }
 function updateTimerUI(){
@@ -2784,7 +2923,7 @@ function updateTimerUI(){
     $('#bvround').textContent=st.round&&!T.done?`Round ${st.round}`:''; $('#bvtoggle').textContent=T.done?'Close':T.running?'Pause':(T.elapsed>0?'Resume':'Start');
     $('#bvprog').style.width=(T.done?100:passed/total*100).toFixed(1)+'%';
     const exId=st.k==='amrap'&&w?w.items[T.amrapIdx].ex:st.ex; if(bv.dataset.ex!==exId+T.i+':'+T.rounds){ bv.dataset.ex=exId+T.i+':'+T.rounds; $('#bvpic').innerHTML=demo(exId);
-      $('#bvname').textContent=st.k==='work'||st.k==='emom'?st.label:EXM[exId].name; $('#bvsub').textContent=st.k==='rest'?'Up next':st.k==='ready'?'First up':st.k==='amrap'&&w?rxText(EXM[exId],w.items[T.amrapIdx],w)+` · rounds: ${T.rounds}`:(st.target||'');
+      $('#bvname').textContent=st.k==='work'||st.k==='emom'?stepLbl(st):EXM[exId].name; $('#bvsub').textContent=st.k==='rest'?'Up next':st.k==='ready'?'First up':st.k==='amrap'&&w?rxText(EXM[exId],w.items[T.amrapIdx],w)+` · rounds: ${T.rounds}`:(st.target||'');
       const nx=T.steps.slice(T.i+1).find(x=>x.k!=='rest'); $('#bvnext').textContent=st.k!=='rest'&&nx?'Next: '+EXM[nx.ex].name:''; } }
 }
 
@@ -3181,13 +3320,13 @@ function vSettings(){ const P=S.profile;
       <label class="f" style="flex:1 1 180px">Name<input type="text" id="pf-name" maxlength="30" value="${esc(P.name)}"></label>
       <label class="f">Level<select id="pf-level">${[1,2,3].map(l=>`<option value="${l}" ${S.prefs.level===l?'selected':''}>${LV[l].name}</option>`).join('')}</select></label>
       <label class="f">Weekly goal<select id="pf-goal">${[2,3,4,5,6].map(n=>`<option ${S.prefs.goal===n?'selected':''}>${n}</option>`).join('')}</select></label>
-      <label class="f">Rest between moves<select id="pf-rm"><option value="auto" ${(S.prefs.restMove||'auto')==='auto'?'selected':''}>Auto (${REST_AUTO[S.prefs.level||1]}s for ${LV[S.prefs.level||1].name.toLowerCase()})</option>${[10,15,20,30,45,60,90].map(n=>`<option value="${n}" ${String(S.prefs.restMove)===String(n)?'selected':''}>${n} seconds</option>`).join('')}</select></label>
+      <label class="f">Rest between moves<select id="pf-rm"><option value="auto" ${(S.prefs.restMove||'auto')==='auto'?'selected':''}>Auto (${REST_AUTO[S.prefs.level||1]}s for ${LV[S.prefs.level||1].name.toLowerCase()})</option><option value="0" ${String(S.prefs.restMove)==='0'?'selected':''}>None: straight to the next move</option>${[10,15,20,30,45,60,90].map(n=>`<option value="${n}" ${String(S.prefs.restMove)===String(n)?'selected':''}>${n} seconds</option>`).join('')}</select></label>
       <label class="f">App colors<select id="pf-theme"><option value="forge" ${S.prefs.theme!=='light'?'selected':''}>Forge (dark)</option><option value="light" ${S.prefs.theme==='light'?'selected':''}>Light</option></select></label>
       <label class="f">Timer sound<select id="pf-snd">${[['loud','Loud (recommended)'],['normal','Normal'],['off','Off']].map(([v,l])=>`<option value="${v}" ${(S.prefs.sound||'loud')===v?'selected':''}>${l}</option>`).join('')}</select></label>
-      <label class="f">Voice cues<select id="pf-voice"><option value="1" ${S.prefs.voice!==false?'selected':''}>On: says Go, Rest and the next move</option><option value="0" ${S.prefs.voice===false?'selected':''}>Off</option></select></label>
+      <label class="f">Voice cues<select id="pf-voice"><option value="hype" ${S.prefs.voice!==false&&S.prefs.hype!==false?'selected':''}>Hype coach: cues plus "You got this", "Good work"…</option><option value="1" ${S.prefs.voice!==false&&S.prefs.hype===false?'selected':''}>Basic: says Go, Rest and the next move</option><option value="0" ${S.prefs.voice===false?'selected':''}>Off</option></select></label>
       <label class="f">Screen during workouts<select id="pf-awake"><option value="1" ${S.prefs.awake!==false?'selected':''}>Keep it on</option><option value="0" ${S.prefs.awake===false?'selected':''}>Let it sleep</option></select></label>
       <label class="f">Rest between rounds<select id="pf-rr"><option value="auto" ${(S.prefs.restRound||'auto')==='auto'?'selected':''}>Auto (set by each workout)</option>${[30,45,60,90,120].map(n=>`<option value="${n}" ${String(S.prefs.restRound)===String(n)?'selected':''}>${n} seconds</option>`).join('')}</select></label>
-      <label class="f">Kettlebell<select id="pf-bell"><option value="1" ${S.prefs.hasBell!==false?'selected':''}>I have one</option><option value="0" ${S.prefs.hasBell===false?'selected':''}>Not yet</option></select></label>
+      <label class="f">Equipment<select id="pf-bell"><option value="1" ${S.prefs.hasBell!==false&&!S.prefs.useDB?'selected':''}>I have a kettlebell</option><option value="db" ${S.prefs.hasBell!==false&&S.prefs.useDB?'selected':''}>I'll use a dumbbell instead</option><option value="0" ${S.prefs.hasBell===false?'selected':''}>Nothing yet (bodyweight)</option></select></label>
       <button class="btn pri" type="submit">Save</button>
     </div>
   </form>
@@ -3605,9 +3744,9 @@ function statTiles(g,y,tiles){ const w=(936-24*(tiles.length-1))/tiles.length;
 async function shareCanvas(c,text,title){ let data; try{ data=c.toDataURL('image/png'); }catch(e){ console.warn('share image',e); return shareText(text,title); } const FS=NP('Filesystem'), Sh=NP('Share'); const full=text+' '+myLink();
   try{ await navigator.clipboard.writeText(full); toast('Caption copied. Paste it into your post.'); }catch(e){}
   try{
-    if(FS&&Sh){ const r=await FS.writeFile({path:'bellforge-share.png',data:data.split(',')[1],directory:'CACHE'}); await Sh.share({title,text:full,files:[r.uri],dialogTitle:title}); track('share_image',{kind:title}); return; }
+    if(FS&&Sh){ const r=await FS.writeFile({path:'bellforge-share-'+Date.now()+'.png',data:data.split(',')[1],directory:'CACHE'}); await Sh.share({files:[r.uri],dialogTitle:title}); track('share_image',{kind:title}); return; }
     const blob=await (await fetch(data)).blob(); const file=new File([blob],'bellforge.png',{type:'image/png'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title,text:full}); track('share_image',{kind:title}); return; }
+    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); track('share_image',{kind:title}); return; }
   }catch(e){ if(e&&(e.name==='AbortError'||/cancel/i.test(e.message||''))) return; console.warn('share',e); }
   const a=document.createElement('a'); a.href=data; a.download='bellforge.png'; document.body.appendChild(a); a.click(); a.remove(); toast('Image saved. Post it from your photos.'); }
 async function shareDone(i){ const h=S.history[i]; if(!h) return; document.querySelectorAll('.celeb').forEach(x=>x.remove()); toast('Making your post…');
@@ -3657,6 +3796,7 @@ const ACT={
   flv:b=>{ UI.filters.lv=+b.dataset.l; UI.filters.limit=24; document.querySelectorAll('[data-act="flv"]').forEach(x=>x.setAttribute('aria-pressed',x===b)); renderList(); },
   fsaved:b=>{ UI.filters.saved=!UI.filters.saved; b.setAttribute('aria-pressed',UI.filters.saved); renderList(); },
   fview:b=>{ UI.filters={...UI.filters,view:b.dataset.m,col:'',fmt:'',limit:24}; route(); },
+  ffmt:b=>{ const F=UI.filters, k=b.dataset.f; UI.filters={...F,view:(F.view==='cols'&&!F.col)?'all':F.view,fmt:k&&F.fmt!==k?k:'',limit:24}; route(); },
   fcol:b=>{ UI.filters={...UI.filters,view:'cols',col:b.dataset.c,limit:24}; route(); },
   tshuf:()=>{ const t=iso(TODAY); S.shuf={d:t,n:(S.shuf&&S.shuf.d===t?S.shuf.n:0)+1}; save(); route(); toast('Here is a different workout'); },
   wlen:b=>{ UI.len[+b.dataset.id]=+b.dataset.v; route(); },
@@ -3682,7 +3822,8 @@ const ACT={
     const on=S.saved.includes(id); b.setAttribute('aria-pressed',on); b.textContent= b.closest('.wcard')?(on?'Saved':'Save offline'):(on?'Saved for offline':'Save for offline');
     const fb=document.querySelector('[data-act="fsaved"]'); if(fb) fb.textContent=`Saved offline (${S.saved.length})`; },
   start:b=>{ const w0=W(+b.dataset.id); if(needsPremW(w0)) return paywall('workout'); startW(w0); if(location.hash==='#timer') route(); else location.hash='timer'; },
-  challenge:b=>{ const w=W(+b.dataset.id); UI.contestDraft={name:(w.name+' Showdown').slice(0,40),metric:'workout',days:7,wid:w.id,wcid:w.cid||null,wname:w.name,stake:''}; location.hash='friends'; },
+  challenge:b=>chalWorkout(+b.dataset.id),
+  fmtinfo:b=>fmtSheet(b.dataset.f||''),
   ttoggle:()=>{ if(T.done){ ACT.tclear(); if(location.hash!=='#today') location.hash='today'; else route(); return; } if(T.running){ stopTimer(); keepAwake(false); } else startTimer(); updateTimerUI(); },
   tplus:()=>{ const st=T.steps[T.i]; if(!st||st.k!=='rest') return; st.secs+=15; T.left+=15; updateTimerUI(); renderSteps(); },
   tskip:()=>{ if(T.done) return; if(T.i<T.steps.length-1){ goStep(T.i+1,T.running); updateTimerUI(); } else finish(); },
@@ -3754,7 +3895,7 @@ const ACT={
   tclose2:()=>document.querySelectorAll('#tmodal').forEach(x=>x.remove()),
   chalf:b=>challengeFriend(b.dataset.id||''),
   chfclose:()=>document.querySelectorAll('#chfmodal').forEach(x=>x.remove()),
-  celebchal:b=>{ document.querySelectorAll('.celeb').forEach(x=>x.remove()); const w=W(+b.dataset.id); if(!w) return; UI.contestDraft={name:(w.name+' Showdown').slice(0,40),metric:'workout',days:7,wid:w.id,wcid:w.cid||null,wname:w.name,stake:''}; UI.chalFor=null; location.hash='friends'; },
+  celebchal:b=>{ document.querySelectorAll('.celeb').forEach(x=>x.remove()); UI.chalFor=null; chalWorkout(+b.dataset.id); },
   preport:b=>reportSheet(b.dataset.id),
   repclose:()=>document.querySelectorAll('#repmodal').forEach(x=>x.remove()),
   pblock:b=>{ const id=b.dataset.id, el=$('#pmod'); if(!el) return; el.innerHTML=`<div class="stack" style="text-align:center"><span class="small">Block ${esc(pname(id))}? They won't be able to find you, see your activity, add you or invite you. They aren't told.</span><div class="row" style="justify-content:center;gap:8px"><button class="btn sm" style="background:var(--bad);border-color:var(--bad);color:#fff" data-act="pblock2" data-id="${id}">Block</button><button class="btn ghost sm" data-act="prof" data-id="${id}">Cancel</button></div></div>`; },
@@ -3790,7 +3931,7 @@ const ACT={
     if(ok){ toast(d.vis==='public'?'Shared with the community':'Shared with your friends'); track('workout_shared',{vis:d.vis,from:'finish'}); postActivity(`Shared a workout: ${d.name}`,null,'created'); } },
   tround:()=>{ T.rounds++; const r=$('#trounds'); if(r) r.textContent=T.rounds; beep(740,.08); },
   copy:b=>copyText(b.dataset.text),
-  su:b=>{ const k=b.dataset.k, v=b.dataset.v; const n=$('#su-name'); if(n) UI.setup.name=n.value; const pr=$('#su-pair'); if(pr) UI.setup.pair=pr.checked; if(k==='unit'&&UI.setup.unit!==v) UI.setup.bells=[]; UI.setup[k]= k==='bell'? v==='1' : k==='unit'? v : +v; route(); },
+  su:b=>{ const k=b.dataset.k, v=b.dataset.v; const n=$('#su-name'); if(n) UI.setup.name=n.value; const pr=$('#su-pair'); if(pr) UI.setup.pair=pr.checked; if(k==='unit'&&UI.setup.unit!==v) UI.setup.bells=[]; UI.setup[k]= k==='bell'? v!=='0' : k==='unit'? v : +v; if(k==='bell') UI.setup.db=v==='db'; route(); },
   doupdate:async()=>{ const AU=window.Capacitor.Plugins.AppUpdate; const i=UI.updInfo||{};
     try{ if(i.immediateUpdateAllowed) await AU.performImmediateUpdate(); else await AU.openAppStore(); }catch(e){ try{ await AU.openAppStore(); }catch(_){} } },
   laterupdate:()=>{ const b=$('#updbar'); if(b) b.remove(); },
@@ -3854,14 +3995,17 @@ document.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); i
 let cqTimer=null;
 document.addEventListener('input',e=>{ const t=e.target;
   if(t.dataset.bd&&UI.bd){ const k=t.dataset.bd; UI.bd[k]=(k==='name'||k==='notes')?t.value:clampN(t.value,0,300,UI.bd[k]); bdTime(); return; }
-  if(t.dataset.bdi!=null&&UI.bd){ const it=UI.bd.items[+t.dataset.bdi]; if(!it) return; const v=clampN(t.value,1,600,it.secs||it.reps); if(it.secs) it.secs=v; else it.reps=v; bdTime(); return; }
+  if(t.dataset.bdi!=null&&UI.bd){ const it=UI.bd.items[+t.dataset.bdi]; if(!it) return; const v=clampN(t.value,1,600,it.secs||it.reps); if(it.secs) it.secs=v; else it.reps=v; const ti=document.querySelector(`[data-bdt="${t.dataset.bdi}"]`); if(ti&&!it.secs) ti.placeholder=workSecs(EXM[it.ex],{reps:it.reps},null,UI.bd.pace||'normal',UI.bd.sprC); bdTime(); return; }
+  if(t.dataset.bdspr&&UI.bd){ const v=parseFloat(t.value); if(v>0){ UI.bd.sprC=Math.max(0.5,Math.min(10,v)); document.querySelectorAll('[data-bdt]').forEach(x=>{ const it=UI.bd.items[+x.dataset.bdt]; if(it&&!it.secs) x.placeholder=workSecs(EXM[it.ex],{reps:it.reps},null,'custom',UI.bd.sprC); }); bdTime(); } return; }
+  if(t.dataset.bdcont&&UI.bd){ if(t.checked){ UI.bd._rx=UI.bd.restEx||20; UI.bd.restEx=0; } else UI.bd.restEx=UI.bd._rx||20; rerenderBuild(); return; }
+  if(t.dataset.bdt!=null&&UI.bd){ const it=UI.bd.items[+t.dataset.bdt]; if(!it) return; const v=Math.round(+t.value); if(v>=5) it.t=Math.min(600,v); else delete it.t; bdTime(); return; }
   if(t.id==='bdq'){ UI.bdp.q=t.value; bdPickList(); return; }
   if(t.id==='cq'){ UI.cm.q=t.value.trim(); clearTimeout(cqTimer); cqTimer=setTimeout(()=>loadCommunity(true),350); return; } });
 document.addEventListener('input',e=>{ if(e.target.id==='mq'){ UI.mf.q=e.target.value; UI.mf.limit=24; $('#mlist').innerHTML=mealList(); return; } if(e.target.id==='wq'){ UI.filters.q=e.target.value; UI.filters.limit=24; renderList(); } });
 document.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.nf){ notifSetting(t.dataset.nf,t); return; }
-  if(t.dataset.bdsel&&UI.bd){ const k=t.dataset.bdsel; if(k==='rungs') UI.bd.rungs=LADDERS[+t.value].slice(); else UI.bd[k]=t.value; if(k==='fmt') rerenderBuild(); else bdTime(); return; }
+  if(t.dataset.bdsel&&UI.bd){ const k=t.dataset.bdsel; if(k==='rungs') UI.bd.rungs=LADDERS[+t.value].slice(); else UI.bd[k]=k==='lv'?+t.value:t.value; if(k==='fmt'||k==='pace') rerenderBuild(); else bdTime(); return; }
   if(t.dataset.bdu!=null&&UI.bd){ const it=UI.bd.items[+t.dataset.bdu]; if(!it) return; const v=it.secs||it.reps; if(t.value==='secs'){ delete it.reps; it.secs=Math.max(10,v); } else { delete it.secs; it.reps=Math.min(50,v); } rerenderBuild(); return; }
   if(t.dataset.pref){ S.prefs[t.dataset.pref]=t.checked; save(); stay(); toast(t.checked?'Pull-ups unlocked':'Pull-ups will be swapped for table rows'); return; }
   if(t.dataset.ch==='goal'){ S.prefs.goal=+t.value; save(); route(); return; }
@@ -3909,11 +4053,11 @@ document.addEventListener('submit',e=>{
   if(f==='username'){ const u=$('#un').value.trim().replace(/^@/,'').toLowerCase(); if(!/^[a-z0-9_]{3,20}$/.test(u)){ toast('Usernames are 3–20 characters: lowercase letters, numbers and _'); return; } if(badText(u)) return toast(BADMSG);
     sb.from('profiles').insert({id:uid(),username:u,display_name:((S.profile&&S.profile.name)||u).slice(0,30),level:S.prefs.level||1}).then(({error})=>{ if(error) return toast(friendlyErr(error)); S.restoredFor=uid(); save(); cloudLoad(true); toast(`You're @${u}`); }); return; }
   if(f==='setup'){ const name=$('#su-name').value.trim(); if(!name){ $('#su-name').focus(); return; } if(badText(name)) return toast(BADMSG); const U=UI.setup;
-    S.profile={name,created:iso(TODAY)}; S.prefs.level=U.level; S.prefs.goal=U.goal; S.prefs.hasBell=U.bell; S.prefs.unit=U.unit; S.prefs.bells=U.bell?U.bells.slice():[]; const pr=$('#su-pair'); S.prefs.pair=!!(U.bell&&pr&&pr.checked); if(!U.bell) UI.filters.bells='0';
+    S.profile={name,created:iso(TODAY)}; S.prefs.level=U.level; S.prefs.goal=U.goal; S.prefs.hasBell=U.bell; S.prefs.useDB=!!U.db; applyGear(); S.prefs.unit=U.unit; S.prefs.bells=U.bell?U.bells.slice():[]; const pr=$('#su-pair'); S.prefs.pair=!!(U.bell&&pr&&pr.checked); if(!U.bell) UI.filters.bells='0';
     save(); location.hash='today'; route(); toast('All set, '+name+'. Let\'s train.'); track('onboard_done',{level:U.level,bell:!!U.bell});
     if(locked()&&!S.pwOnboardSeen){ S.pwOnboardSeen=1; save(); setTimeout(()=>{ if((location.hash||'')==='#today'&&!document.querySelector('.celeb')) paywall('onboard'); },1200); }
     if(signedIn()){ const upd={display_name:name.slice(0,30),level:U.level}; Object.assign(CL.profile,upd); sb.from('profiles').update(upd).eq('id',uid()).then(()=>{}); } }
-  if(f==='profile'){ const n=$('#pf-name').value.trim(); if(badText(n)) return toast(BADMSG); if(n) S.profile.name=n; S.prefs.level=+$('#pf-level').value; S.prefs.goal=+$('#pf-goal').value; S.prefs.hasBell=$('#pf-bell').value==='1'; S.prefs.restMove=$('#pf-rm').value; S.prefs.restRound=$('#pf-rr').value; S.prefs.sound=$('#pf-snd').value; S.prefs.voice=$('#pf-voice').value==='1'; S.prefs.awake=$('#pf-awake').value==='1'; S.prefs.theme=$('#pf-theme').value; applyTheme(); save(); route(); toast('Settings saved');
+  if(f==='profile'){ const n=$('#pf-name').value.trim(); if(badText(n)) return toast(BADMSG); if(n) S.profile.name=n; S.prefs.level=+$('#pf-level').value; S.prefs.goal=+$('#pf-goal').value; S.prefs.hasBell=$('#pf-bell').value!=='0'; S.prefs.useDB=$('#pf-bell').value==='db'; applyGear(); S.prefs.restMove=$('#pf-rm').value; S.prefs.restRound=$('#pf-rr').value; S.prefs.sound=$('#pf-snd').value; S.prefs.voice=$('#pf-voice').value!=='0'; S.prefs.hype=$('#pf-voice').value==='hype'; S.prefs.awake=$('#pf-awake').value==='1'; S.prefs.theme=$('#pf-theme').value; applyTheme(); save(); route(); toast('Settings saved');
     if(signedIn()){ const upd={display_name:S.profile.name.slice(0,30),level:S.prefs.level}; Object.assign(CL.profile,upd); sb.from('profiles').update(upd).eq('id',uid()).then(()=>{}); } }
   if(f==='friend'){ const v=$('#fa').value.trim(); if(!v) return; S.friends.push({id:'u'+Date.now(),name:v.includes('@')?v.split('@')[0]:v,streak:0,mpd:8,spw:3,last:'–',status:'pending'}); save(); route(); toast(`Friend request ready for ${v}`); }
 });
