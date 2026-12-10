@@ -1253,6 +1253,319 @@ const TABATA_DEFS=[
 TABATA_DEFS.forEach(([name,lv,moves,rr],i)=>{ if(moves.some(id=>!EXM[id])) return;
   const w={id:WORKOUTS.length+1,col:'tab',lv,fmt:'tabata',name,code:'TB-'+String(i+1).padStart(2,'0'),restRound:rr,items:moves.map(id=>({ex:id,reps:10}))};
   WORKOUTS.push(finishWorkout(w)); });
+// ---- 1.0.26: the full 200-move kettlebell library plus more calisthenics ----
+// Added AFTER every generated, Tabata and stretch workout exists, so older workout ids, saved workouts, history and programs stay exactly the same.
+// [id, name, level, focus, bells, pattern, flags, sec per rep, cues a|b|c, mistakes a|b, easier option, primary muscles, supporting muscles, picture of the closest move, dumbbell name ('>id' swaps), dumbbell hold]
+// flags: s each side · t timed · n not for fast formats · l learn first · c needs room · x0.5 rep scale · m30 max hold · g=Gear_name · b=id needs a pull-up bar (swaps to id)
+const MORE_EX=[
+ // Ballistic hinges and swings
+ ['kams','American Swing',2,'Conditioning','both','W','',1.9,'Same hip snap as the Russian swing|Let the bell float all the way overhead, bottom of the bell up|Ribs down and glutes tight at the top','Arching the lower back at the top|Pulling the bell up with the arms','Two-hand swings to chest height.','Glutes,Hamstrings,Shoulders','Lower back,Abs,Lats','sw2','Dumbbell American Swing','Hold one end of the dumbbell with both hands.'],
+ ['kdss','Dead-Stop Swing',1,'Conditioning','both','W','',2.6,'Start with the bell on the floor a foot in front of you|Hike it back hard, swing once, then park it on the floor|Reset your hinge and brace before every rep','Rushing the reset|Squatting the bell back down','Kettlebell deadlifts.','Glutes,Hamstrings','Lats,Lower back,Grip','sw2','Dead-Stop Dumbbell Swing','Hold one end of the dumbbell with both hands.'],
+ ['khik','Hike Pass',1,'Full body','both','H','',3,'Bell on the floor in front of you, hinge and grab the handle|Hike it back between your legs and set it down behind you|Stand tall, then hinge and bring it forward again','Rounding the back to reach|Squatting instead of hinging','Kettlebell deadlift.','Glutes,Hamstrings,Lats','Lower back,Grip','dl','Dumbbell Hike Pass','Hold one end of the dumbbell with both hands.'],
+ ['kdsw','Double Swing',3,'Conditioning','two','W','',2,'A bell in each hand, feet a little wider than a normal swing|Hike both bells back between your legs, thumbs pointing back|Snap the hips; both bells float to chest height together','Bells knocking your knees|Leaning back at the top','Two-hand swings with one bell.','Glutes,Hamstrings,Lower back','Lats,Grip,Abs','sw2','Double Dumbbell Swing','Hold a dumbbell in each hand, palms facing in.'],
+ ['kosw','Outside-the-Legs Double Swing',3,'Conditioning','two','W','',2,'A bell in each hand at your sides|Hinge and swing both bells back beside your thighs|Drive the hips; both bells rise to chest height','Arms bending|Squatting instead of hinging','Two-hand swings.','Glutes,Hamstrings,Grip','Lower back,Lats,Abs','sw2','Double Dumbbell Side Swing','Hold a dumbbell in each hand at your sides.'],
+ ['kssw','Staggered-Stance Swing',2,'Conditioning','both','W','s',1.9,'Kickstand stance: front foot flat, back heel up beside it|Keep most of your weight on the front leg|Hike and snap the hips like a two-hand swing','Shifting onto the back foot|Hips twisting','Two-hand swings.','Glutes,Hamstrings','Glute med,Lower back,Grip','sw2','Staggered Dumbbell Swing','Hold one end of the dumbbell with both hands.'],
+ ['klsw','Lateral Swing',2,'Core','one','R','s',2,'Wide stance, bell in one hand between your legs|Swing it out to the side and back across your body|Stay tall and let your weight shift with the bell','Twisting through the lower back|Bending the arm','Around-the-World.','Obliques,Glutes,Adductors','Shoulders,Grip','atw','Lateral Dumbbell Swing',''],
+ ['kbsw','Band-Resisted Swing',2,'Conditioning','both','W','g=Resistance_band',1.9,'Loop a band under your feet and over the bell handle|Swing as usual; the band pulls the bell down faster|Snap the hips harder to beat the band','Band slipping off the handle|Leaning back to fight the band','Two-hand swings without the band.','Glutes,Hamstrings,Lower back','Abs,Lats,Grip','sw2','Band-Resisted Dumbbell Swing','Hold one end of the dumbbell with both hands.'],
+ ['ktsw','Towel Swing',2,'Conditioning','one','W','s g=Small_towel',1.9,'Thread a small towel through the handle and grip both ends|Swing with one hand on the towel|Squeeze hard; the towel makes your grip work','Loose grip|Shoulder pulled forward at the top','Single-arm swings.','Grip,Forearms,Glutes','Hamstrings,Lats','sw1','Towel Dumbbell Swing','Thread the towel around the dumbbell handle.'],
+ ['kpsw','Pendulum Swing',1,'Conditioning','both','W','',1.8,'Short, low swing: the bell only reaches your hips|Hinge and let it swing back and forth like a pendulum|Stay relaxed and rhythmic; a great way to learn the hinge','Lifting with the arms|Squatting','Hike passes.','Glutes,Hamstrings','Lower back,Grip','sw2','Dumbbell Pendulum Swing','Hold one end of the dumbbell with both hands.'],
+ ['khp2','Two-Hand High Pull',1,'Conditioning','both','W','',1.9,'Swing with both hands on the handle|At chest height, pull the elbows high and back|Let the bell drop back into the next swing','Shrugging hard|Leaning back','Two-hand swings.','Glutes,Hamstrings,Traps','Rear delts,Biceps,Grip','hp','Two-Hand Dumbbell High Pull','Hold one end of the dumbbell with both hands.'],
+ ['kahp','Alternating High Pull',2,'Conditioning','one','W','',1.9,'Swing and pull the bell high with one hand|Let it fall back into the swing and switch hands as it floats|Elbow high and back on every pull','Switching hands too low|Rounding the back','Single-arm high pulls.','Glutes,Hamstrings,Traps','Rear delts,Obliques,Grip','hp','Alternating Dumbbell High Pull',''],
+ ['kdhp','Double High Pull',3,'Conditioning','two','W','',2.1,'Swing both bells between your legs|At chest height, pull both elbows high and back|Stay tall; let both bells fall back together','Bells colliding|Lower back taking over','Single-arm high pulls.','Glutes,Hamstrings,Traps','Rear delts,Lats,Grip','hp','Double Dumbbell High Pull',''],
+ ['kdsn','Dead-Stop Snatch',3,'Conditioning','one','W','s l',2.8,'Start each rep with the bell on the floor in front of you|Hike, drive the hips and punch through to lockout|Bring it back down to the floor and reset','Bell banging the forearm|Pressing it up instead of punching through','Dead-stop swings.','Glutes,Hamstrings,Shoulders','Traps,Lats,Forearms','sn','Dead-Stop Dumbbell Snatch','No turnover: pull it high and punch straight up.'],
+ ['khsn','Hang Snatch',3,'Conditioning','one','W','s l',2.4,'Start with the bell hanging between your knees, no backswing|Drive the hips hard and pull it up close|Punch through to lockout overhead','Swinging the bell out wide|Curling the wrist','High pulls.','Glutes,Shoulders,Traps','Hamstrings,Forearms,Abs','sn','Dumbbell Hang Snatch',''],
+ ['khfs','Half-Snatch',2,'Conditioning','one','W','s',2.6,'Snatch the bell to lockout|Bring it down to the rack, not straight into the swing|Drop it from the rack into the next swing','Bell crashing into the rack|Leaning back at the top','High pulls.','Glutes,Hamstrings,Shoulders','Traps,Lats,Forearms','sn','Dumbbell Half-Snatch',''],
+ ['kasn','Alternating Snatch',3,'Conditioning','one','W','l',2.2,'Snatch with one hand|Bring it down into the swing and switch hands at the bottom|Snatch with the other hand','Switching hands too late|Bell flipping over the wrist','Hand-to-hand swings.','Glutes,Hamstrings,Shoulders','Traps,Obliques,Forearms','sn','Alternating Dumbbell Snatch',''],
+ ['kdbs','Double Snatch',3,'Conditioning','two','W','n l',2.8,'A bell in each hand, hike them back together|Drive the hips and punch both bells to lockout|Ribs down and glutes tight at the top','Arching back to get the bells up|Bells banging forearms','Single-arm snatches.','Glutes,Hamstrings,Shoulders','Traps,Lats,Forearms,Abs','sn','Double Dumbbell Snatch',''],
+ ['kbus','Bottoms-Up Snatch',3,'Conditioning','bu','W','s n l x0.6',2.8,'Swing the bell back, then drive it up with the bottom pointing at the ceiling|Crush the handle hard at the top|Lighter bell than your normal snatch','Loose grip|Bell tipping over','Bottoms-up cleans or regular snatches.','Grip,Shoulders,Glutes','Forearms,Rotator cuff,Hamstrings','sn','>sn',''],
+ ['kspn','Split Snatch',3,'Conditioning','one','W','s n l',2.6,'Snatch the bell up|As it reaches the top, drop into a short split stance|Stand up with the bell locked out, feet together','Splitting too long|Bending the arm','Snatches without the split.','Glutes,Quads,Shoulders','Hamstrings,Traps,Abs','sn','Dumbbell Split Snatch',''],
+ // Cleans and rack transitions
+ ['khcl','Hang Clean',2,'Full body','one','W','s',2.2,'Start with the bell hanging between your knees, no backswing|Pop the hips and pull the bell close|Catch it softly in the rack','Bell banging the forearm|Casting the bell out','Dead cleans.','Glutes,Hamstrings,Traps','Lats,Biceps,Forearms','cl','Dumbbell Hang Clean (from the knees)','Catch the dumbbell on the front of your shoulder.'],
+ ['kacl','Alternating Clean',2,'Full body','one','W','',2.3,'Clean to the rack with one hand|Drop it back into the swing and switch hands at the bottom|Clean with the other hand','Switching too late|Bell crashing into the forearm','Single-arm cleans.','Glutes,Hamstrings,Lats','Obliques,Biceps,Forearms','cl','Alternating Dumbbell Clean','Catch the dumbbell on the front of your shoulder.'],
+ ['kh2c','Hand-to-Hand Clean',2,'Full body','one','W','',2.3,'Swing, switch hands as the bell floats, then clean it|Elbow close; the bell travels near your body|Drop back into the swing and switch again','Missing the hand-off|Catching with a bent wrist','Hand-to-hand swings.','Glutes,Hamstrings,Lats','Obliques,Forearms,Grip','cl','Hand-to-Hand Dumbbell Clean',''],
+ ['kodc','Outside-the-Legs Double Clean',3,'Full body','two','W','',2.5,'A bell in each hand at your sides|Hinge and swing them back beside your thighs|Drive the hips and catch both bells in the rack','Bells banging the forearms|Leaning back to catch','Double cleans between the legs.','Glutes,Hamstrings,Traps','Lats,Biceps,Forearms','dcl','Double Dumbbell Clean (from the sides)','Catch both dumbbells on your shoulders.'],
+ ['kbuc','Bottoms-Up Clean',3,'Full body','bu','W','s n l x0.6',2.8,'Swing, then crush the handle as you clean|Catch the bell upside down, forearm vertical|Hold the top for a breath before lowering','Loose grip|Bell tipping over','Regular cleans.','Grip,Forearms,Glutes','Shoulders,Rotator cuff,Hamstrings','cl','>cl',''],
+ ['kchc','Cheat Clean',1,'Full body','one','W','s',3,'Deadlift the bell up and let it swing a little|Use your free hand on the bell to guide it into the rack|Lower it with both hands','Yanking with the arm|Rounding the back','Kettlebell deadlift.','Glutes,Hamstrings','Biceps,Forearms,Upper back','dcln','Assisted Dumbbell Clean',''],
+ ['kgsc','Gun-Slinger Clean',2,'Full body','one','W','s',2.3,'Swing the bell back outside your leg, thumb pointing behind you|Drive the hips and clean it to the rack|Elbow tight to the body on the way up','Bell swinging wide|Leaning back','Regular cleans.','Glutes,Hamstrings,Lats','Biceps,Forearms,Obliques','cl','Gun-Slinger Dumbbell Clean','Hold the dumbbell at your side, palm facing in.'],
+ ['kspc','Split Clean',3,'Full body','one','W','s n',2.6,'Clean the bell up|As it lands in the rack, drop into a short split stance|Stand tall and bring your feet together','Front knee caving in|Splitting too long','Regular cleans.','Glutes,Quads,Hamstrings','Lats,Traps,Abs','cl','Dumbbell Split Clean',''],
+ ['ksqc','Squat Clean',2,'Full body','one','W','s',3.4,'Clean the bell to the rack|Drop straight into a front-rack squat|Stand up, then lower the bell into the next clean','Elbow drifting away in the squat|Rushing the squat','Clean, then a separate goblet squat.','Glutes,Quads,Hamstrings','Lats,Abs,Upper back','cl','Dumbbell Squat Clean','Catch the dumbbell on your shoulder and squat.'],
+ ['kdsc','Double Squat Clean',3,'Full body','two','W','n',3.8,'Clean both bells to the rack|Squat straight down with both bells racked|Stand up and lower them into the next clean','Elbows flaring in the squat|Bells flipping over','Double cleans and double front squats separately.','Glutes,Quads,Hamstrings','Lats,Upper back,Abs','dcl','Double Dumbbell Squat Clean',''],
+ ['krcl','Rotational Clean',2,'Full body','one','W','s',2.6,'Bell on the outside of one foot|Pivot and clean it across your body to the rack|Turn back to face forward as it lands','Twisting from the lower back|Bell swinging away from you','Regular cleans.','Glutes,Obliques,Hamstrings','Lats,Forearms,Adductors','cl','Rotational Dumbbell Clean',''],
+ ['kstc','Staggered-Stance Clean',2,'Full body','one','W','s',2.4,'Kickstand stance: front foot flat, back heel up beside it|Clean with the bell on the side of the front leg|Keep most of your weight on the front leg','Shifting to the back foot|Bell banging the forearm','Regular cleans.','Glutes,Hamstrings','Glute med,Lats,Forearms','cl','Staggered Dumbbell Clean',''],
+ ['kdsq','Deck Squat to Clean',3,'Full body','one','W','s n l x0.6',6,'Squat down, roll back onto your shoulders and roll back up|Stand up out of the squat|Swing and clean the bell to the rack','Rolling onto your neck|Using your hands to stand','Goblet squat, then a clean.','Quads,Glutes,Abs','Hip flexors,Lats,Hamstrings','cl','Dumbbell Deck Squat to Clean',''],
+ ['ktcl','Tactical Clean',2,'Full body','one','W','',2.3,'Swing, then switch hands at the bottom of the backswing|Clean with the new hand|Switch again on the next rep','Rushing the switch|Catching with a loose wrist','Single-arm cleans.','Glutes,Hamstrings,Lats','Forearms,Obliques,Grip','cl','Tactical Dumbbell Clean',''],
+ ['kscd','Swing-Clean Cycle',2,'Full body','one','W','s',3,'One swing to chest height|Next rep, clean it to the rack|Drop from the rack back into the swing and repeat','Bell crashing into the rack|Losing the hinge','Swings and cleans separately.','Glutes,Hamstrings,Lats','Forearms,Biceps,Abs','cl','Dumbbell Swing-Clean Cycle',''],
+ ['kdac','Seesaw Double Clean',3,'Full body','two','W','',2.4,'A bell in each hand|Clean one to the rack while the other swings down|Keep them alternating in a steady rhythm','Bells clashing|Leaning toward the racked bell','Alternating single cleans.','Glutes,Hamstrings,Lats','Obliques,Forearms,Abs','dcl','Seesaw Double Dumbbell Clean',''],
+ ['kofc','Offset Double Clean',3,'Full body','two','W','s',2.6,'One heavy and one light bell|Clean both to the rack|Stay level; the heavy side wants to pull you over','Leaning toward the heavy bell|Bells flipping over','Double cleans with matched bells.','Glutes,Hamstrings,Obliques','Lats,Forearms,Abs','dcl','Offset Double Dumbbell Clean','One heavier and one lighter dumbbell.'],
+ // Deadlifts and hip hinges
+ ['kddl','Double Deadlift',2,'Lower body','two','H','',2.8,'A bell outside each foot|Hinge back with a flat back and grab both handles|Stand tall by driving your hips forward','Rounding the back|Bells drifting away from your legs','Single-bell deadlifts.','Glutes,Hamstrings,Lower back','Quads,Traps,Grip','dl','Double Dumbbell Deadlift',''],
+ ['ksdl','Suitcase Deadlift',1,'Lower body','one','H','s',2.8,'Bell beside one foot|Hinge down and grab it without leaning|Stand tall, level shoulders','Leaning toward the bell|Rounding the back','Two-hand deadlift.','Glutes,Hamstrings,Obliques','Grip,Lower back,Quads','dl','Dumbbell Suitcase Deadlift',''],
+ ['kdsd','Double Suitcase Deadlift',2,'Lower body','two','H','',2.8,'A bell beside each foot|Hinge with a flat back and grab both|Stand tall, shoulders down','Rounding the back|Shrugging at the top','Single suitcase deadlift.','Glutes,Hamstrings,Grip','Traps,Lower back,Quads','dl','Double Dumbbell Suitcase Deadlift',''],
+ ['krdl','Romanian Deadlift',1,'Lower body','both','H','',3,'Start standing with the bell held at your hips|Push hips back with soft knees until you feel the hamstrings|Stand tall by squeezing your glutes','Rounding the back|Bending the knees into a squat','Kettlebell deadlift from a low step.','Hamstrings,Glutes','Lower back,Grip,Forearms','dl','Dumbbell Romanian Deadlift',''],
+ ['kdrd','Double Romanian Deadlift',2,'Lower body','two','H','',3,'A bell in each hand at your hips|Push your hips back, bells slide down your thighs|Stand tall and squeeze','Rounding the back|Bells drifting forward','Single-bell RDL.','Hamstrings,Glutes','Lower back,Grip,Traps','dl','Double Dumbbell Romanian Deadlift',''],
+ ['kbrd','B-Stance Romanian Deadlift',1,'Lower body','one','H','s',3.2,'Kickstand stance: back toes lightly on the floor|Bell in the hand opposite the front leg|Hinge back over the front leg and stand tall','Pushing off the back foot|Hips twisting open','Two-leg RDL.','Hamstrings,Glutes','Glute med,Lower back','sld','B-Stance Dumbbell RDL',''],
+ ['kssl','Single-Leg Deadlift (Same Side)',2,'Lower body','one','H','s x0.7',3.5,'Bell in the same hand as the standing leg|Hinge as the back leg lifts straight behind you|Hips stay square to the floor','Hips opening to the side|Rounding the back','Kickstand deadlift.','Hamstrings,Glutes','Obliques,Lower back,Calves','sld','Same-Side Single-Leg Dumbbell Deadlift',''],
+ ['kdsl','Double Single-Leg Deadlift',3,'Lower body','two','H','s n x0.6',3.8,'A bell in each hand|Hinge on one leg as the other lifts behind you|Keep both bells close and hips square','Losing balance and rushing|Rounding the back','Single-leg deadlift with one bell.','Hamstrings,Glutes','Lower back,Grip,Calves','sld','Double Dumbbell Single-Leg Deadlift',''],
+ ['kdfd','Deficit Deadlift',2,'Lower body','both','H','g=Low_step',3,'Stand on a low step with the bell between your feet|Hinge deeper than a normal deadlift with a flat back|Stand tall and squeeze','Rounding to reach the bell|Step too high for your hamstrings','Regular kettlebell deadlift.','Hamstrings,Glutes,Lower back','Quads,Grip','dl','Dumbbell Deficit Deadlift',''],
+ ['kgm','Kettlebell Good Morning',2,'Lower body','both','H','',3,'Hold the bell at your chest by the horns|Push your hips back with soft knees, chest toward the floor|Stand tall by driving your hips forward','Rounding the back|Bending the knees too much','Romanian deadlift.','Hamstrings,Glutes,Lower back','Abs,Upper back','dl','',''],
+ ['kzgm','Zercher Good Morning',2,'Lower body','both','H','',3,'Cradle the bell in the crook of your elbows|Hinge forward with a flat back|Stand tall and squeeze your glutes','Rounding the upper back|Elbows dropping','Kettlebell good morning.','Hamstrings,Glutes,Lower back','Upper back,Biceps,Abs','dl','Zercher Dumbbell Good Morning','Cradle the dumbbell in the crook of your elbows.'],
+ ['kgbr','Kettlebell Glute Bridge',1,'Lower body','both','H','',2.5,'Lie on your back, bell on your hips, feet flat|Drive through your heels and lift your hips|Squeeze your glutes hard at the top','Arching the lower back|Pushing through the toes','Bodyweight glute bridge.','Glutes,Hamstrings','Lower back,Abs','gb','Dumbbell Glute Bridge','Lay the dumbbell across your hips.'],
+ ['kslb','Weighted Single-Leg Bridge',2,'Lower body','both','H','s',3,'Bell on the hip of the working leg|Other leg straight up in the air|Drive through the heel and lift your hips level','Hips tilting|Pushing through the toes','Two-leg kettlebell bridge.','Glutes,Hamstrings','Glute med,Abs','gb','Weighted Single-Leg Dumbbell Bridge',''],
+ ['kfrp','Frog Pump',1,'Lower body','both','H','',2,'Lie on your back, soles of your feet together, knees out|Bell on your hips|Pump the hips up fast and squeeze','Arching the back|Feet sliding apart','Glute bridge.','Glutes','Adductors,Hamstrings','gb','Dumbbell Frog Pump','Lay the dumbbell across your hips.'],
+ ['kstf','Stiff-Legged Deadlift',2,'Lower body','both','H','',3,'Bell on the floor, knees almost straight|Hinge with a flat back and grab the bell|Stand tall without bending the knees more','Rounding the back|Turning it into a squat','Romanian deadlift.','Hamstrings,Glutes','Lower back,Calves,Grip','dl','Dumbbell Stiff-Legged Deadlift',''],
+ ['ksdh','Sumo Deadlift High Pull',2,'Full body','both','H','',2.8,'Wide stance, bell between your feet|Deadlift it up and pull it to your chin, elbows high|Lower with control and repeat','Leaning back|Elbows below the hands','Sumo deadlift.','Glutes,Traps,Adductors','Hamstrings,Shoulders,Biceps','sumo','Dumbbell Sumo High Pull','Hold the dumbbell by one end with both hands.'],
+ ['ktdl','Tempo Deadlift',1,'Lower body','both','H','n',5,'Stand up normally|Lower the bell slowly for a count of four|Light touch on the floor, then stand','Rounding as you lower|Rushing the way down','Regular kettlebell deadlift.','Hamstrings,Glutes','Lower back,Grip','dl','Tempo Dumbbell Deadlift',''],
+ ['kwdl','Wide-Grip Deadlift',1,'Lower body','both','H','',2.8,'Grip the handle at its corners, hands wide|Hinge with a flat back|Stand tall, pulling the handle apart','Shrugging|Rounding the back','Kettlebell deadlift.','Glutes,Hamstrings,Upper back','Lats,Grip','dl','Wide-Grip Dumbbell Deadlift','Hold the dumbbell horizontally by both ends.'],
+ ['kpdl','Pause Deadlift',1,'Lower body','both','H','n',4.5,'Lift the bell to mid-shin|Pause for two seconds, staying tight|Finish the lift and stand tall','Losing tension in the pause|Back rounding','Regular kettlebell deadlift.','Hamstrings,Glutes,Lower back','Lats,Grip','dl','Pause Dumbbell Deadlift',''],
+ ['kstr','Straddle Lift',2,'Lower body','both','H','',3,'Stand over the bell with one foot forward and one back|Squat down with a flat back and grab the handle|Stand tall, then switch your feet each set','Rounding the back|Bell hitting your legs','Kettlebell deadlift.','Quads,Glutes,Adductors','Hamstrings,Lower back,Grip','sumo','Dumbbell Straddle Lift',''],
+ ['kjdl','Jefferson Deadlift',2,'Lower body','both','H','s',3.2,'Straddle the bell with one foot forward and one back|Hinge and grab it between your legs|Stand tall without twisting','Torso rotating|Back rounding','Sumo deadlift.','Glutes,Quads,Adductors','Hamstrings,Obliques,Grip','sumo','Dumbbell Jefferson Deadlift',''],
+ // Squats and knee-dominant
+ ['kbgs','Bottoms-Up Goblet Squat',2,'Lower body','both','S','',3.2,'Hold the bell upside down by the horns at your chest|Squat down with your chest tall|Stand up without letting the bell tip','Bell tipping forward|Chest dropping','Goblet squat.','Quads,Glutes','Grip,Upper back,Abs','gs','',''],
+ ['kcgs','Crush-Grip Goblet Squat',1,'Lower body','both','S','',3,'Squeeze the sides of the bell between your palms|Squat down with your elbows inside the knees|Keep squeezing the whole set','Loose grip|Heels lifting','Goblet squat.','Quads,Glutes','Chest,Forearms,Abs','gs','Crush-Grip Dumbbell Squat','Squeeze the top end of the dumbbell between your palms.'],
+ ['krsq','Single-Arm Front Rack Squat',2,'Lower body','one','S','s',3,'Bell in the rack on one side|Squat down without leaning away from it|Drive up through the whole foot','Leaning to the side|Elbow drifting out','Goblet squat.','Quads,Glutes','Obliques,Abs,Upper back','dfs','Single-Arm Dumbbell Front Squat','Rest the dumbbell on the front of your shoulder.'],
+ ['kors','Offset Squat',3,'Lower body','two','S','s',3.2,'One bell in the rack, the other hanging at your side|Squat straight down; stay level|Switch sides each set','Leaning toward one side|Rushing the depth','Single-arm front rack squat.','Quads,Glutes,Obliques','Abs,Grip,Upper back','dfs','Offset Dumbbell Squat',''],
+ ['kohs','Overhead Squat',3,'Lower body','one','S','s n l x0.6',3.8,'Lock the bell out overhead, bicep by your ear|Squat down with your eyes up and arm locked|Stand up keeping the bell over your shoulder','Arm drifting forward|Elbow bending','Goblet squat, then waiter carries.','Quads,Glutes,Shoulders','Abs,Upper back,Triceps','pis','Single-Arm Dumbbell Overhead Squat',''],
+ ['kdos','Double Overhead Squat',3,'Lower body','two','S','n l x0.6',4,'Both bells locked out overhead|Squat down with your chest tall and arms locked|Stand up without the bells moving forward','Arching the lower back|Bells drifting forward','Single-arm overhead squat.','Quads,Glutes,Shoulders','Upper back,Abs,Triceps','dfs','Double Dumbbell Overhead Squat',''],
+ ['kssq','Suitcase Squat',1,'Lower body','one','S','s',3,'Bell hanging at one side|Squat down staying level|Drive up through both feet','Leaning toward the bell|Heels lifting','Air squat.','Quads,Glutes','Obliques,Grip','bsq','Dumbbell Suitcase Squat',''],
+ ['kdsu','Double Suitcase Squat',2,'Lower body','two','S','',3,'A bell at each side|Squat down with your chest tall|Drive up, shoulders down','Rounding the back|Knees caving','Suitcase squat with one bell.','Quads,Glutes','Grip,Traps,Abs','bsq','Double Dumbbell Suitcase Squat',''],
+ ['ksmq','Sumo Squat',1,'Lower body','both','S','',3,'Wide stance, toes out, bell hanging by the handle between your legs|Squat straight down|Push your knees out as you stand','Knees caving in|Leaning forward','Air squat.','Quads,Glutes,Adductors','Hamstrings,Grip','sumo','Dumbbell Sumo Squat','Hold one end of the dumbbell with both hands.'],
+ ['khgs','Heel-Elevated Goblet Squat',1,'Lower body','both','S','g=Book_or_wedge',3,'Heels on a thick book or small wedge|Squat deep with your knees traveling forward|Chest tall the whole way','Knees caving in|Rushing the bottom','Goblet squat.','Quads','Glutes,Adductors,Abs','gs','Heel-Elevated Dumbbell Goblet Squat',''],
+ ['kzsq','Zercher Squat',2,'Lower body','both','S','',3.2,'Cradle the bell in the crook of your elbows|Squat down with your chest tall|Drive up through the whole foot','Upper back rounding|Elbows dropping','Goblet squat.','Quads,Glutes','Upper back,Biceps,Abs','gs','Dumbbell Zercher Squat','Cradle the dumbbell in the crook of your elbows.'],
+ ['krcs','Racked Cossack Squat',3,'Lower body','one','L','s x0.7',3.8,'Bell in the rack, very wide stance|Shift down over one leg; the other stays straight|Heel of the bent leg stays down','Heel lifting|Chest falling forward','Goblet Cossack squat.','Quads,Glutes,Adductors','Obliques,Hamstrings','coss','Racked Dumbbell Cossack Squat',''],
+ ['kbxs','Box Squat',1,'Lower body','both','S','g=Chair_or_box',3,'Bell at your chest, chair or box behind you|Sit back until you lightly touch it|Stand up without rocking','Plopping down|Rocking forward to stand','Bodyweight squat to a chair.','Quads,Glutes','Hamstrings,Abs','gs','Dumbbell Box Squat',''],
+ ['kans','Anderson Squat',2,'Lower body','both','S','n g=Chair_or_box',4,'Sit on a box with the bell at your chest|Brace hard and stand up from a dead stop|Sit back down with control and pause','Rocking to stand|Losing tension on the box','Box squat.','Quads,Glutes','Hamstrings,Abs,Upper back','gs','Dumbbell Anderson Squat',''],
+ ['k15s','1.5-Rep Goblet Squat',2,'Lower body','both','S','x0.7',5,'Squat all the way down|Come halfway up, then back to the bottom|Stand all the way up: that is one rep','Cutting the depth|Rushing the half rep','Goblet squat.','Quads,Glutes','Adductors,Abs','gs','1.5-Rep Dumbbell Goblet Squat',''],
+ ['ktsq','Tempo Goblet Squat',1,'Lower body','both','S','n',6,'Lower for a slow count of four|Pause at the bottom for one second|Stand up with control','Rushing the lowering|Heels lifting','Goblet squat.','Quads,Glutes','Adductors,Abs','gs','Tempo Dumbbell Goblet Squat',''],
+ ['kgsj','Goblet Squat Jump',2,'Conditioning','both','S','',2.4,'Light bell at your chest|Squat, then jump up explosively|Land softly and sink into the next rep','Landing stiff-legged|Bell flying away from your chest','Goblet squat with a calf raise.','Quads,Glutes,Calves','Hamstrings,Abs','js','Dumbbell Squat Jump',''],
+ ['kapb','Assisted Pistol to Box',2,'Lower body','both','S','s g=Chair_or_box x0.7',4,'Stand in front of a box, bell at your chest as a counterweight|Lower on one leg until you sit on the box|Stand back up on the same leg','Plopping onto the box|Knee caving inward','Box squat with both legs.','Quads,Glutes','Hip flexors,Abs','pis','Dumbbell Assisted Pistol to Box',''],
+ ['ksis','Sissy Squat',3,'Lower body','both','S','n x0.6',3.5,'Light bell at your chest, hold a wall if needed|Rise on your toes and let your knees travel forward as you lean back|Keep a straight line from knees to shoulders','Bending at the hips|Going too deep too soon','Heel-elevated goblet squat.','Quads','Hip flexors,Abs','gs','Dumbbell Sissy Squat',''],
+ ['kbsg','B-Stance Goblet Squat',1,'Lower body','both','S','s',3.2,'Kickstand stance: back heel up beside the front foot|Bell at your chest|Squat down mostly on the front leg','Pushing off the back foot|Front knee caving in','Goblet squat.','Quads,Glutes','Adductors,Glute med','gs','B-Stance Dumbbell Goblet Squat',''],
+ ['kasq','Asymmetric Double Squat',3,'Lower body','two','S','s',3.4,'Two bells of different weights in the rack|Squat straight down; resist leaning|Switch sides each set','Leaning toward the heavy bell|Elbows flaring','Double front squat with matched bells.','Quads,Glutes,Obliques','Abs,Upper back','dfs','Asymmetric Double Dumbbell Squat','One heavier and one lighter dumbbell.'],
+ ['kspo','Squat with Press-Out',1,'Lower body','both','S','',4,'Goblet squat to the bottom|Press the bell straight out from your chest and back|Stand up with the bell back at your chest','Chest falling forward|Heels lifting','Goblet squat.','Quads,Glutes,Abs','Shoulders,Upper back','gs','Dumbbell Squat with Press-Out',''],
+ ['kdks','Deck Squat',3,'Lower body','both','S','n l x0.6',6,'Bell at your chest, squat down|Sit back and roll onto your upper back|Roll forward and stand straight up from the squat','Rolling onto your neck|Hands pushing off the floor','Goblet squat to a chair.','Quads,Glutes,Abs','Hip flexors,Upper back','gs','Dumbbell Deck Squat',''],
+ ['kkts','Kneeling-to-Standing Squat',2,'Lower body','both','L','s',4.5,'Bell at your chest, kneel down one knee at a time|Step back up one foot at a time|Lead with the other leg on the next rep','Leaning forward|Knees slamming down','Reverse lunge.','Quads,Glutes','Abs,Hip flexors','lu','Dumbbell Kneeling-to-Standing Squat',''],
+ // Lunges and split stance
+ ['kglr','Goblet Reverse Lunge',1,'Lower body','both','L','s',3,'Bell at your chest|Step back and lower the back knee softly|Drive up through the front heel','Front knee caving in|Torso pitching forward','Bodyweight reverse lunge.','Quads,Glutes','Hamstrings,Abs','lu','Dumbbell Goblet Reverse Lunge',''],
+ ['kdrl','Double Racked Reverse Lunge',3,'Lower body','two','L','s',3.2,'Both bells in the rack|Step back and lower straight down|Drive up through the front heel','Leaning back|Elbows dropping','Single racked reverse lunge.','Quads,Glutes','Upper back,Abs,Hamstrings','lu','Double Dumbbell Racked Reverse Lunge',''],
+ ['kohl','Overhead Reverse Lunge',3,'Lower body','one','L','s n',3.4,'Lock the bell out overhead|Step back and lower the back knee|Arm stays locked as you stand','Elbow bending|Leaning away from the bell','Racked reverse lunge.','Quads,Glutes,Shoulders','Abs,Triceps','lu','Overhead Dumbbell Reverse Lunge',''],
+ ['kslr','Suitcase Reverse Lunge',1,'Lower body','one','L','s',3,'Bell hanging at one side|Step back and lower the back knee|Stay level; do not lean toward the bell','Leaning|Front knee caving in','Bodyweight reverse lunge.','Quads,Glutes','Obliques,Grip','rl','Dumbbell Suitcase Reverse Lunge',''],
+ ['kdsr','Double Suitcase Reverse Lunge',2,'Lower body','two','L','s',3,'A bell hanging at each side|Step back and lower the back knee softly|Drive up through the front heel','Shoulders rolling forward|Front knee caving in','Single suitcase reverse lunge.','Quads,Glutes','Grip,Traps,Hamstrings','rl','Double Dumbbell Reverse Lunge',''],
+ ['kgfl','Goblet Forward Lunge',1,'Lower body','both','L','s',3,'Bell at your chest|Step forward and lower the back knee|Push back to standing through the front heel','Front heel lifting|Knee caving in','Goblet reverse lunge.','Quads,Glutes','Hamstrings,Calves','lu','Dumbbell Goblet Forward Lunge',''],
+ ['krfl','Racked Forward Lunge',2,'Lower body','one','L','s',3,'Bell in the rack|Step forward and lower the back knee|Push back to standing','Leaning toward the bell|Short stride','Racked reverse lunge.','Quads,Glutes','Obliques,Calves','lu','Racked Dumbbell Forward Lunge',''],
+ ['kgwl','Goblet Walking Lunge',1,'Lower body','both','L','s c',3,'Bell at your chest|Lunge forward and step the back foot through into the next lunge|Keep your chest tall','Short choppy steps|Knee slamming the floor','Goblet reverse lunge in place.','Quads,Glutes','Hamstrings,Abs','lu','Dumbbell Goblet Walking Lunge',''],
+ ['kdwl','Double Racked Walking Lunge',3,'Lower body','two','L','s c',3.2,'Both bells in the rack|Lunge forward, step through into the next lunge|Elbows tucked, chest tall','Leaning back|Short steps','Goblet walking lunge.','Quads,Glutes','Upper back,Abs','lu','Double Dumbbell Racked Walking Lunge',''],
+ ['kowl','Overhead Walking Lunge',3,'Lower body','one','L','s c n',3.4,'Bell locked out overhead|Lunge forward with control|Switch arms halfway through the set','Elbow bending|Torso leaning','Racked walking lunge.','Quads,Glutes,Shoulders','Abs,Triceps','lu','Overhead Dumbbell Walking Lunge',''],
+ ['kswl','Suitcase Walking Lunge',2,'Lower body','one','L','s c',3,'Bell hanging at one side|Lunge forward, step through|Switch hands halfway through the set','Leaning toward the bell|Rushing the steps','Suitcase reverse lunge.','Quads,Glutes','Obliques,Grip','rl','Dumbbell Suitcase Walking Lunge',''],
+ ['kptl','Pass-Through Lunge',2,'Lower body','one','L','s',3.6,'Bell in one hand, lunge forward|Pass the bell under your front leg to the other hand|Stand and lunge with the other leg','Rounding to reach|Knee caving in','Goblet reverse lunge.','Quads,Glutes,Obliques','Hamstrings,Forearms','lu','Dumbbell Pass-Through Lunge',''],
+ ['kcll','Contralateral Lateral Lunge',2,'Lower body','one','L','s',3.4,'Bell in the hand opposite the stepping leg|Step wide and sit back; reach the bell toward the front foot|Push back to standing','Rounding the back|Heel lifting','Goblet lateral lunge.','Glutes,Adductors,Quads','Obliques,Hamstrings','lat','Contralateral Dumbbell Lateral Lunge',''],
+ ['kgbs','Goblet Bulgarian Split Squat',2,'Lower body','both','L','s g=Chair_or_couch',3.5,'Back foot on a chair, bell at your chest|Lower until the back knee nearly touches|Drive up through the front heel','Front knee caving in|Back foot doing the work','Bodyweight Bulgarian split squat.','Quads,Glutes','Hamstrings,Adductors,Abs','bss','Dumbbell Goblet Bulgarian Split Squat',''],
+ ['krbs','Racked Bulgarian Split Squat',2,'Lower body','one','L','s g=Chair_or_couch',3.5,'Back foot up, bell in the rack|Lower straight down|Stay tall; do not lean toward the bell','Leaning|Front heel lifting','Goblet Bulgarian split squat.','Quads,Glutes','Obliques,Abs,Hamstrings','bss','Racked Dumbbell Bulgarian Split Squat',''],
+ ['kdbb','Double Suitcase Bulgarian Split Squat',3,'Lower body','two','L','s g=Chair_or_couch',3.5,'Back foot up, a bell at each side|Lower until the back knee nearly touches|Drive up through the front heel','Shoulders rolling forward|Front knee caving','Goblet Bulgarian split squat.','Quads,Glutes','Grip,Hamstrings,Adductors','bss','Double Dumbbell Bulgarian Split Squat',''],
+ ['krsu','Racked Step-Up',2,'Lower body','one','L','s g=Sturdy_step_or_box',3,'Bell in the rack|Whole foot on the box, drive up through the heel|Step down with control','Pushing off the back foot|Leaning toward the bell','Goblet step-up.','Quads,Glutes','Obliques,Calves','stp','Racked Dumbbell Step-Up',''],
+ ['kdsp','Double Suitcase Step-Up',2,'Lower body','two','L','s g=Sturdy_step_or_box',3,'A bell at each side|Step up through the heel|Lower slowly','Pushing off the bottom foot|Shrugging','Goblet step-up.','Quads,Glutes','Grip,Hamstrings,Calves','stp','Double Dumbbell Step-Up',''],
+ ['klsu','Lateral Step-Up',1,'Lower body','both','L','s g=Sturdy_step_or_box',3,'Stand beside the box, bell at your chest|Step up sideways with the near leg|Stand tall, then lower with control','Pushing off the floor foot|Knee caving in','Bodyweight lateral step-up.','Quads,Glutes,Glute med','Adductors,Calves','stp','Dumbbell Lateral Step-Up',''],
+ ['ksdn','Step-Down',2,'Lower body','both','L','s n g=Sturdy_step_or_box',4,'Stand on the box, bell at your chest|Slowly lower one heel to tap the floor|Stand back up on the box leg','Dropping fast|Knee caving in','Step-up.','Quads','Glutes,Glute med,Abs','stp','Dumbbell Step-Down','']
+];
+MORE_EX.push(
+ // Upper body pushing
+ ['kdpp','Double Push Press',3,'Upper body','two','P','',2.4,'Both bells in the rack|Short, quick dip at the knees|Drive with the legs and press both bells to lockout','Dipping too deep|Leaning back at the top','Single-arm push press.','Shoulders,Triceps,Quads','Glutes,Upper back,Abs','pp','Double Dumbbell Push Press',''],
+ ['kjrk','Jerk',3,'Upper body','one','P','s l',2.4,'Bell in the rack|Dip, drive, then dip again under the bell as it rises|Stand up with the arm locked','Pressing it out instead of dropping under|Soft elbow at the top','Push press.','Shoulders,Triceps,Quads','Glutes,Calves,Abs','cj','Dumbbell Jerk',''],
+ ['kdjk','Double Jerk',3,'Upper body','two','P','n l',2.6,'Both bells in the rack|Dip and drive, then drop under the bells|Stand tall with both arms locked','Rushing the second dip|Bells drifting forward','Double push press.','Shoulders,Triceps,Quads','Glutes,Upper back,Abs','cj','Double Dumbbell Jerk',''],
+ ['kspj','Split Jerk',3,'Upper body','one','P','s n l',2.8,'Dip and drive the bell up|Drop into a split stance under it|Lock out, then bring your feet together','Splitting too short|Arm bending','Jerk without the split.','Shoulders,Triceps,Quads','Glutes,Hip flexors,Abs','cj','Dumbbell Split Jerk',''],
+ ['khkp','Half-Kneeling Press',1,'Upper body','one','P','s',2.6,'Kneel on the knee on the same side as the bell|Squeeze the glute of the down leg|Press straight up; ribs down','Leaning back|Hips sagging','Tall-kneeling press.','Shoulders,Triceps','Glutes,Abs,Upper back','tkp','Half-Kneeling Dumbbell Press',''],
+ ['khko','Half-Kneeling Press (Opposite Knee)',1,'Upper body','one','P','s',2.6,'Kneel on the knee opposite the bell|Stay tall with the front foot flat|Press up without leaning','Torso twisting|Arching the lower back','Tall-kneeling press.','Shoulders,Triceps','Obliques,Glutes,Abs','tkp','Half-Kneeling Dumbbell Press (Opposite Knee)',''],
+ ['kzpr','Seated Z-Press',2,'Upper body','one','P','s',2.8,'Sit on the floor with legs straight and wide|Sit tall; no leaning back|Press from the rack to lockout','Rounding the lower back|Leaning back to finish','Tall-kneeling press.','Shoulders,Triceps','Abs,Upper back,Hamstrings','tkp','Dumbbell Z-Press',''],
+ ['kdzp','Double Z-Press',3,'Upper body','two','P','',3,'Sit tall on the floor, legs straight|Both bells in the rack|Press both up together, ribs down','Leaning back|Bells drifting forward','Single seated Z-press.','Shoulders,Triceps','Abs,Upper back','tkp','Double Dumbbell Z-Press',''],
+ ['kdfp','Double Floor Press',2,'Upper body','two','P','',2.6,'Lie down with a bell in each hand, elbows on the floor|Press both straight up over your shoulders|Lower until your upper arms touch the floor','Wrists bending back|Bouncing the elbows','Single floor press.','Chest,Triceps','Front delts,Abs','fp','Double Dumbbell Floor Press',''],
+ ['kafp','Alternating Floor Press',2,'Upper body','two','P','',2.6,'A bell in each hand, both pressed up|Lower one and press it back while the other stays up|Keep switching sides','Twisting the torso|Elbow flaring','Single floor press.','Chest,Triceps','Front delts,Abs,Obliques','fp','Alternating Dumbbell Floor Press',''],
+ ['kcfp','Crush-Grip Floor Press',1,'Upper body','both','P','',2.6,'Lie down holding one bell between your palms|Squeeze it hard and press up over your chest|Lower until your elbows touch the floor','Loose squeeze|Wrists bending','Push-ups from your knees.','Chest,Triceps','Front delts,Forearms','fp','Crush-Grip Dumbbell Floor Press','Squeeze one dumbbell between your palms.'],
+ ['kgfp','Glute-Bridge Floor Press',2,'Upper body','one','P','s',2.8,'Lie down, feet flat, hips lifted in a bridge|Press the bell up while holding the bridge|Lower with control','Hips sagging|Arching the lower back','Floor press.','Chest,Triceps,Glutes','Front delts,Hamstrings','fp','Glute-Bridge Dumbbell Floor Press',''],
+ ['kbfp','Bottoms-Up Floor Press',2,'Upper body','bu','P','s n x0.7',3,'Lie down holding the bell upside down|Crush the handle and press up slowly|Keep the forearm vertical the whole time','Loose grip|Bell tipping','Regular floor press.','Chest,Triceps,Grip','Rotator cuff,Forearms','fp','>fp',''],
+ ['kbnp','Kettlebell Bench Press',2,'Upper body','two','P','g=Bench',2.6,'Lie on a bench with a bell in each hand|Lower them to the sides of your chest|Press up over your shoulders','Arching off the bench|Wrists bending back','Floor press.','Chest,Triceps','Front delts,Abs','fp','',''],
+ ['kibp','Incline Kettlebell Press',2,'Upper body','two','P','g=Incline_bench',2.6,'Lie on an incline bench, a bell in each hand|Lower to the sides of your upper chest|Press up and slightly back','Elbows flaring wide|Bouncing the bells','Floor press.','Upper chest,Shoulders,Triceps','Abs','fp','Incline Dumbbell Press',''],
+ ['kdth','Double Thruster',3,'Full body','two','S','',2.6,'Both bells in the rack|Squat down, then drive up and press both overhead|Lower to the rack as you sink into the next squat','Pressing before you stand|Knees caving in','Single thruster.','Quads,Glutes,Shoulders','Triceps,Abs,Upper back','th','Double Dumbbell Thruster',''],
+ ['kclu','Cluster',3,'Full body','one','W','s',3.6,'Clean the bell to the rack|Drop straight into a squat|Drive up and press it overhead in one move','Pausing between the squat and press|Bell crashing into the forearm','Clean, then a thruster.','Glutes,Quads,Shoulders','Hamstrings,Triceps,Abs','th','Dumbbell Cluster',''],
+ ['khpu','Kettlebell Handle Push-Up',2,'Upper body','two','P','',2.6,'Two bells on the floor, hands on the handles|Body in one straight line|Lower your chest between the bells','Bells wobbling: grip hard|Hips sagging','Regular push-ups.','Chest,Triceps','Front delts,Abs,Forearms','pu','Dumbbell Handle Push-Up','Use hex dumbbells so they do not roll.'],
+ ['kopu','Offset Push-Up',2,'Upper body','one','P','s',2.8,'One hand on the bell handle, one on the floor|Lower with your body straight|Switch sides each set','Hips twisting|Bell tipping over','Regular push-ups.','Chest,Triceps','Front delts,Abs,Obliques','pu','Offset Dumbbell Push-Up','Use a hex dumbbell so it does not roll.'],
+ ['kcpu','Close-Grip Bell Push-Up',2,'Upper body','one','P','',2.8,'Both hands on the sides of one bell on the floor|Elbows close to your ribs|Lower your chest to the bell','Elbows flaring out|Bell tipping','Diamond push-ups from your knees.','Triceps,Chest','Front delts,Abs','pu','Close-Grip Dumbbell Push-Up','Hands on one hex dumbbell.'],
+ ['kote','Overhead Triceps Extension',1,'Upper body','both','Y','',2.6,'Hold the bell by the horns overhead|Lower it behind your head, elbows pointing up|Straighten your arms to lift it back','Elbows flaring wide|Arching the back','Use a lighter bell.','Triceps','Shoulders,Abs','halo','Overhead Dumbbell Triceps Extension','Cup the top end of the dumbbell with both hands.'],
+ // Upper body pulling and arms
+ ['ktrw','Tripod Row',1,'Upper body','one','U','s',2.5,'Staggered stance, free hand braced on your front knee|Row the bell to your hip|Lower with control','Twisting to lift|Shrugging','Bent-over row with a lighter bell.','Lats,Mid back','Biceps,Rear delts','row','Dumbbell Tripod Row',''],
+ ['kdbr','Double Bent-Over Row',2,'Upper body','two','U','',2.6,'Hinge to about 45 degrees with a bell in each hand|Row both bells to your ribs|Pause, then lower','Standing up to row|Rounding the back','Single-arm row.','Lats,Mid back','Biceps,Rear delts,Lower back','row','Double Dumbbell Bent-Over Row',''],
+ ['kbdr','Bird-Dog Row',2,'Upper body','one','U','s g=Bench',2.8,'One hand and the same-side knee on a bench|Extend the free leg straight back|Row the bell without your hips moving','Hips rotating|Leg dropping','Tripod row.','Lats,Mid back,Glutes','Abs,Biceps,Lower back','row','Dumbbell Bird-Dog Row',''],
+ ['kmrw','Meadows Row',2,'Upper body','one','U','s',2.6,'Staggered stance, the bell beside your front foot|Row wide and high toward your hip|Free forearm resting on your front knee','Jerking the bell|Rounding the back','Bent-over row.','Lats,Upper back,Rear delts','Biceps,Forearms','row','Dumbbell Meadows Row',''],
+ ['kcsr','Chest-Supported Row',1,'Upper body','one','U','s g=Incline_bench',2.5,'Lie chest down on an incline bench|Row the bell up to your ribs|Lower all the way down','Lifting your chest off the bench|Shrugging','Bent-over row.','Lats,Mid back','Rear delts,Biceps','row','Chest-Supported Dumbbell Row',''],
+ ['kpnr','Dead-Stop Row',2,'Upper body','one','U','s',3,'Bell on the floor below you, flat back|Row it up explosively|Set it down on the floor every rep','Bouncing the bell|Back rounding','Bent-over row.','Lats,Mid back','Biceps,Lower back,Rear delts','row','Dead-Stop Dumbbell Row',''],
+ ['kupr','Upright Row',1,'Upper body','both','U','',2.4,'Hold the bell by the horns at your hips|Pull it up to your chest, elbows high|Lower slowly','Lifting above shoulder height if it pinches|Leaning back','Use a lighter bell.','Traps,Shoulders','Biceps,Forearms','hp','Dumbbell Upright Row','Hold the dumbbell by both ends.'],
+ ['ksur','Single-Arm Upright Row',1,'Upper body','one','U','s',2.4,'Bell in one hand at your hip|Pull it up close, elbow high|Lower with control','Twisting|Pulling too high','Use a lighter bell.','Traps,Shoulders','Biceps,Obliques','hp','Single-Arm Dumbbell Upright Row',''],
+ ['khcu','Horn-Grip Curl',1,'Upper body','both','Y','',2.4,'Hold the bell by the horns|Elbows pinned to your sides|Curl it up and lower slowly','Swinging the elbows|Leaning back','Crush curl with a lighter bell.','Biceps','Forearms,Front delts','crc','Two-Hand Dumbbell Curl','Hold one dumbbell by both ends.'],
+ ['kshc','Single-Arm Curl',1,'Upper body','one','Y','s',2.4,'Hold the handle, bell hanging behind your wrist|Curl up keeping the elbow still|Lower slowly','Swinging the bell|Elbow drifting forward','Use a lighter bell.','Biceps','Forearms','crc','Dumbbell Curl',''],
+ ['kbcu','Bottoms-Up Curl',2,'Upper body','bu','Y','s n',2.8,'Crush the handle with the bell upside down|Curl slowly; keep it balanced|Lower with control','Loose grip|Bell tipping','Single-arm curl.','Biceps,Forearms,Grip','Rotator cuff','crc','>kshc',''],
+ ['khmc','Hammer Curl',1,'Upper body','one','Y','s',2.4,'Hold the side of the handle, thumb up|Curl up with the elbow still|Lower slowly','Swinging|Shoulder rolling forward','Use a lighter bell.','Biceps,Forearms','Brachialis','crc','Dumbbell Hammer Curl',''],
+ ['kccu','Concentration Curl',1,'Upper body','one','Y','s',2.6,'Sit with your elbow braced on your inner thigh|Curl the bell up slowly|Squeeze at the top and lower','Lifting the elbow off the thigh|Rocking the body','Use a lighter bell.','Biceps','Forearms','crc','Dumbbell Concentration Curl',''],
+ ['ktcu','Towel Curl',2,'Upper body','one','Y','g=Small_towel',2.6,'Thread a towel through the handle, hold both ends|Curl the bell up with both hands|Lower slowly and squeeze the towel','Swinging the bell|Elbows drifting','Horn-grip curl.','Biceps,Forearms,Grip','Front delts','crc','Dumbbell Towel Curl','Loop the towel around the handle.'],
+ ['kfsh','Farmer Shrug',1,'Upper body','two','Z','',2,'Heavy bell in each hand at your sides|Shrug straight up toward your ears|Pause, then lower slowly','Rolling the shoulders|Bending the arms','Single suitcase shrug.','Traps','Grip,Forearms','carry','Dumbbell Shrug',''],
+ ['kssh','Suitcase Shrug',1,'Upper body','one','Z','s',2,'Bell in one hand at your side|Shrug that shoulder straight up|Stay tall without leaning','Leaning away|Rolling the shoulder','Use a lighter bell.','Traps','Grip,Obliques','carry','Single-Arm Dumbbell Shrug',''],
+ ['krfy','Reverse Fly',1,'Upper body','one','M','s',2.6,'Light bell, hinge forward with a flat back|Raise the bell out to the side, arm almost straight|Lower slowly','Swinging|Shrugging','Use a very light bell.','Rear delts,Upper back','Traps,Rotator cuff','row','Dumbbell Reverse Fly',''],
+ ['kfpl','Kettlebell Face Pull',2,'Upper body','both','M','',2.6,'Hinge forward slightly, bell by the horns|Pull it toward your face, elbows high and wide|Squeeze your shoulder blades, then lower','Shrugging|Leaning back','Reverse fly.','Rear delts,Upper back','Rotator cuff,Traps,Biceps','hp','Dumbbell Face Pull','Hold the dumbbell by both ends.'],
+ ['ktat','Tate Press',2,'Upper body','two','Y','',2.6,'Lie down with two bells pressed up|Bend the elbows out so the bells lower to your chest|Press back up with your triceps','Elbows tucking in|Bells crashing onto your chest','Overhead triceps extension.','Triceps','Chest,Front delts','fp','Dumbbell Tate Press',''],
+ ['kskc','Kettlebell Skull Crusher',1,'Upper body','both','Y','',2.6,'Lie down holding the bell by the horns over your chest|Bend only at the elbows to lower it behind your head|Straighten your arms','Elbows flaring|Moving the upper arms','Overhead triceps extension.','Triceps','Lats,Chest','pov','',''],
+ // Carries, get-ups, windmills
+ ['kfar','Double Farmer Carry',1,'Core','two','K','t',0,'A bell in each hand at your sides|Walk tall with short, quick steps|Shoulders down and back','Shrugging|Leaning forward','Single suitcase carry.','Grip,Traps,Abs','Glutes,Forearms,Quads','carry','Double Dumbbell Farmer Carry',''],
+ ['kdrk','Double Front-Rack Carry',2,'Core','two','K','t',0,'Both bells in the rack, elbows tucked|Walk tall and breathe behind the brace|Short, quiet steps','Elbows drifting out|Leaning back','Single front-rack carry.','Abs,Upper back','Biceps,Glutes,Shoulders','rkc','Double Dumbbell Shoulder Carry','Rest both dumbbells on your shoulders.'],
+ ['kmix','Mixed Carry',2,'Core','two','K','s t',0,'One bell overhead, the other at your side|Walk slowly and stay level|Switch sides each set','Overhead elbow bending|Leaning','Waiter walk.','Obliques,Shoulders,Grip','Abs,Triceps,Traps','wait','Mixed Dumbbell Carry',''],
+ ['kgcy','Goblet Carry',1,'Core','both','K','t',0,'Hold the bell by the horns at your chest|Walk tall, elbows in|Breathe and keep your ribs down','Leaning back|Bell sagging away from you','Suitcase carry.','Abs,Upper back','Biceps,Quads,Glutes','rkc','Dumbbell Goblet Carry',''],
+ ['krmp','Racked March',1,'Core','one','K','s t',0,'Bell in the rack, stand tall|March in place, knees to hip height|Stay level; no leaning','Leaning back|Rushing the knees','Front-rack carry.','Abs,Hip flexors,Obliques','Upper back,Glutes','rkc','Racked Dumbbell March',''],
+ ['ksmp','Suitcase March',1,'Core','one','K','s t',0,'Bell at your side|March in place, knees high|Shoulders level the whole time','Leaning toward the bell|Shrugging','Suitcase carry.','Obliques,Hip flexors,Grip','Abs,Glutes','carry','Dumbbell Suitcase March',''],
+ ['khgu','Half Get-Up',2,'Full body','one','M','s n l x0.5',7,'Lie down and press the bell up, eyes on it|Roll to your elbow, then your hand, and lift your hips|Reverse slowly back to the floor','Bending the top arm|Rushing','Arm bar.','Shoulders,Obliques,Abs','Glutes,Triceps','tgu','Dumbbell Half Get-Up',''],
+ ['kgdn','Turkish Get-Down',3,'Full body','one','M','s n l x0.4',10,'Start standing with the bell locked out overhead|Reverse the get-up slowly, step by step, down to the floor|Eyes on the bell the whole way','Elbow bending|Dropping to the floor','Half get-up.','Shoulders,Obliques,Quads','Glutes,Triceps,Abs','tgu','Dumbbell Turkish Get-Down',''],
+ ['klwm','Low Windmill',2,'Core','one','C','s n',4,'Bell on the floor inside your front foot|Push your hips out and reach down to the bell, top arm up|Stand up with the bell in the bottom hand','Bending the back knee|Rounding the back','Single-leg deadlift.','Obliques,Hamstrings,Glute med','Adductors,Shoulders','wm','Dumbbell Low Windmill',''],
+ ['kdwm','Double Windmill',3,'Core','two','C','s n l x0.6',4.5,'One bell locked out overhead, one in the bottom hand|Push your hips out and slide the bottom bell down your leg|Eyes on the top bell; stand back up','Top elbow bending|Rushing','Windmill with one bell.','Obliques,Hamstrings,Shoulders','Glute med,Adductors,Triceps','wm','Double Dumbbell Windmill',''],
+ // ---- Calisthenics ----
+ ['chu','Chin-Up',2,'Upper body','bw','U','b=ir x0.6',3,'Palms facing you, shoulder-width grip|Pull until your chin is over the bar|Lower all the way to a dead hang','Kicking the legs|Half reps','Inverted rows with an underhand grip.','Biceps,Lats','Mid back,Forearms,Abs','pup','',''],
+ ['nup','Negative Pull-Up',2,'Upper body','bw','U','b=ir n x0.5',5,'Jump or step up so your chin is over the bar|Lower yourself as slowly as you can, about five seconds|Step back up and repeat','Dropping fast at the bottom|Shrugging at the top','Inverted rows.','Lats,Biceps','Mid back,Forearms,Abs','pup','',''],
+ ['scpu','Scapular Pull-Up',1,'Upper body','bw','U','b=ir',2.5,'Hang from the bar with straight arms|Pull your shoulder blades down without bending your arms|Lower slowly back to the hang','Bending the elbows|Swinging','Inverted row hold.','Lats,Lower traps','Forearms,Rotator cuff','pup','',''],
+ ['dh','Dead Hang',1,'Upper body','bw','U','t b=hh m45',0,'Grip the bar shoulder-width|Hang with your arms straight and shoulders active|Breathe slowly','Shoulders shrugged to the ears|Kipping or swinging','Hang with your feet resting on a chair.','Forearms,Lats,Grip','Shoulders,Abs','pup','',''],
+ ['hkr','Hanging Knee Raise',2,'Core','bw','C','b=lr',2.6,'Hang from the bar with your shoulders active|Bring your knees up toward your chest|Lower slowly without swinging','Swinging the body|Dropping the legs fast','Lying leg raise.','Abs,Hip flexors','Forearms,Lats,Obliques','ls','',''],
+ ['hlr','Hanging Leg Raise',3,'Core','bw','C','b=vup x0.7',3,'Hang with straight arms|Lift straight legs to hip height or higher|Lower slowly with no swing','Swinging|Bending the knees','Hanging knee raise.','Abs,Hip flexors','Forearms,Lats,Obliques','ls','',''],
+ ['ttb','Toes-to-Bar',3,'Core','bw','C','b=vup x0.6',3.2,'Hang from the bar|Lift your legs until your toes touch the bar|Lower with control','Big kips|Bending the arms a lot','Hanging leg raise.','Abs,Hip flexors,Lats','Forearms,Obliques','ls','',''],
+ ['mu','Muscle-Up',3,'Upper body','bw','U','b=ir n x0.3',5,'Pull explosively to your chest, not your chin|Lean forward and turn your wrists over the bar|Press up to straight arms on top','Chicken-winging one arm over|Too much kip','Chest-to-bar pull-ups and dips.','Lats,Chest,Triceps','Biceps,Shoulders,Abs','pup','',''],
+ ['pdip','Parallel Dip',2,'Upper body','bw','P','g=Two_sturdy_chairs x0.7',2.8,'Support yourself on two sturdy chairs or bars|Lean slightly forward and lower until your elbows are at 90 degrees|Press back up to straight arms','Shoulders shrugging up|Going too deep too soon','Bench dips.','Triceps,Chest','Front delts,Abs','dip','',''],
+ ['dpu','Diamond Push-Up',2,'Upper body','bw','P','x0.8',2.6,'Hands close, thumbs and index fingers touching|Elbows stay close to your ribs|Lower your chest to your hands','Elbows flaring|Hips sagging','Diamond push-ups from your knees.','Triceps,Chest','Front delts,Abs','pu','',''],
+ ['ipu','Incline Push-Up',1,'Upper body','bw','P','g=Table_or_couch',2.4,'Hands on a sturdy table, counter or couch|Body in one straight line|Lower your chest to the edge','Hips sagging|Elbows flaring','Wall push-ups.','Chest,Triceps','Front delts,Abs','pu','',''],
+ ['dcpu','Decline Push-Up',2,'Upper body','bw','P','g=Chair_or_couch',2.6,'Feet on a chair, hands on the floor|Body in one straight line|Lower your chest to the floor','Hips piking|Head dropping','Regular push-ups.','Upper chest,Shoulders,Triceps','Abs','pu','',''],
+ ['wpu','Wide Push-Up',1,'Upper body','bw','P','',2.5,'Hands wider than your shoulders|Body straight from head to heels|Lower your chest to the floor','Hips sagging|Half reps','Wide push-ups from your knees.','Chest','Triceps,Front delts,Abs','pu','',''],
+ ['hpu','Hindu Push-Up',2,'Upper body','bw','P','',3.5,'Start in a down dog, hips high|Swoop your chest down and forward between your hands|Push back to the down dog','Locking the elbows hard|Rushing','Pike push-ups.','Chest,Shoulders,Triceps','Lower back,Hamstrings','pk','',''],
+ ['ppl','Pseudo Planche Push-Up',3,'Upper body','bw','P','n x0.6',3,'Hands by your hips, fingers turned out|Lean forward so your shoulders are past your hands|Lower and press while keeping the lean','Losing the lean|Hips sagging','Push-ups with hands lower than usual.','Chest,Front delts,Triceps','Abs,Biceps','pu','',''],
+ ['psht','Plank Shoulder Tap',1,'Core','bw','C','',1.6,'High plank, feet wide|Tap one shoulder with the opposite hand|Hips stay level; switch hands','Hips rocking|Feet too close together','Do it from your knees.','Abs,Obliques','Shoulders,Chest','pl','',''],
+ ['vup','V-Up',2,'Core','bw','C','',2.4,'Lie flat with arms overhead|Lift your arms and legs together to meet in the middle|Lower slowly to just above the floor','Bending the knees a lot|Crashing down','Tuck-ups with bent knees.','Abs,Hip flexors','Obliques,Quads','hh','',''],
+ ['lr','Lying Leg Raise',1,'Core','bw','C','',2.6,'Lie on your back, hands under your hips|Lift straight legs to vertical|Lower slowly; lower back stays down','Back arching|Dropping the legs','Bend your knees.','Abs,Hip flexors','Obliques,Quads','hh','',''],
+ ['fk','Flutter Kicks',1,'Core','bw','C','t m45',0,'Lie on your back, lower back pressed down|Lift your feet a few inches|Kick small and fast','Lower back arching|Holding your breath','Lift your legs higher.','Abs,Hip flexors','Quads,Obliques','hh','',''],
+ ['bcr','Bicycle Crunch',1,'Core','bw','R','',1.8,'Hands lightly behind your head|Bring one elbow toward the opposite knee as the other leg extends|Switch sides slowly','Pulling on your neck|Rushing','Dead bug.','Obliques,Abs','Hip flexors','rt','',''],
+ ['sup2','Sit-Up',1,'Core','bw','C','',2.6,'Knees bent, feet flat|Sit all the way up with your arms crossed or reaching|Lower slowly','Yanking the neck|Feet flying up','Crunch.','Abs,Hip flexors','Obliques','sup','',''],
+ ['smh','Superman Hold',1,'Core','bw','C','t m40',0,'Lie face down, arms overhead|Lift your arms, chest and legs off the floor|Squeeze your glutes and hold','Cranking the neck up|Bending the knees','Lift only the arms or only the legs.','Lower back,Glutes','Upper back,Hamstrings','bd','',''],
+ ['rsa','Reverse Snow Angel',1,'Upper body','bw','M','',3,'Lie face down with arms by your sides, palms down|Lift your arms and sweep them overhead in a wide arc|Sweep back to your sides','Shrugging|Arms touching the floor','Smaller arcs.','Upper back,Rear delts','Lower back,Rotator cuff','oct','',''],
+ ['skj','Skater Jump',2,'Conditioning','bw','X','',1.6,'Leap sideways from one foot to the other|Land softly and sink into the hip|Swing your arms for balance','Landing stiff|Knee caving in','Step side to side instead of jumping.','Glutes,Quads,Calves','Glute med,Adductors','js','',''],
+ ['tj','Tuck Jump',2,'Conditioning','bw','X','x0.7',2,'Jump straight up|Pull your knees toward your chest|Land softly and go again','Landing stiff-legged|Rounding forward','Jump squats.','Quads,Glutes,Calves','Abs,Hip flexors','js','',''],
+ ['bj','Broad Jump',2,'Conditioning','bw','X','c x0.6',3.5,'Swing your arms and jump forward as far as you can|Land softly with bent knees|Turn around or walk back and go again','Landing on straight legs|Knees caving on landing','Jump squats.','Glutes,Quads,Hamstrings','Calves,Shoulders','js','',''],
+ ['hk','High Knees',1,'Conditioning','bw','X','t',0,'Run in place|Drive your knees to hip height|Pump your arms and stay on the balls of your feet','Leaning back|Knees too low','March in place.','Hip flexors,Quads,Calves','Abs,Glutes','mc','',''],
+ ['jj','Jumping Jack',1,'Conditioning','bw','X','t',0,'Jump your feet out as your arms go overhead|Jump back in|Light, quick and rhythmic','Landing flat-footed|Arms only half way','Step side to side instead.','Calves,Shoulders','Glutes,Adductors','mc','',''],
+ ['slj','Jumping Lunge',2,'Conditioning','bw','X','x0.8',2.2,'Start in a lunge|Jump and switch legs in the air|Land softly in a lunge on the other side','Front knee caving|Slamming the back knee','Alternating reverse lunges.','Quads,Glutes','Calves,Hamstrings','rl','',''],
+ ['sgb','Single-Leg Glute Bridge',1,'Lower body','bw','H','s',2.6,'Lie on your back, one foot flat, other leg straight up|Drive through the heel and lift your hips|Hips stay level','Hips tilting|Pushing through the toes','Two-leg glute bridge.','Glutes,Hamstrings','Glute med,Abs','gb','',''],
+ ['slcr','Single-Leg Calf Raise',1,'Lower body','bw','Z','s',2,'Stand on one foot, hand on a wall|Rise as high as you can|Lower slowly below level if on a step','Bouncing|Rolling to the outside of the foot','Two-leg calf raise.','Calves','Feet,Ankles','calf','',''],
+ ['sph','Side Plank Hold',1,'Core','bw','C','s t m45',0,'Elbow under shoulder, feet stacked|Lift your hips into a straight line|Hold and breathe','Hips sagging|Rolling forward','Knees down.','Obliques,Abs','Glute med,Shoulders','sp','',''],
+ ['pud','Plank Up-Down',1,'Core','bw','C','',2.8,'Start in a forearm plank|Push up to a high plank one hand at a time|Lower back down; switch the lead hand','Hips rocking|Feet too close together','From your knees.','Abs,Triceps,Shoulders','Chest,Obliques','pl','',''],
+ ['crow','Crow Pose',3,'Core','bw','C','t n m30',0,'Squat down, hands flat, knees resting on the backs of your arms|Lean forward until your feet float|Hold and breathe; look slightly ahead','Looking straight down|Jumping into it','Hold with one foot down, then the other.','Shoulders,Abs,Wrists','Triceps,Hip flexors','ls','',''],
+ ['wwk','Wall Walk',3,'Upper body','bw','P','n g=Wall x0.4',8,'Start in a push-up with your feet at the wall|Walk your feet up the wall as your hands walk in|Walk back down with control','Arching the lower back|Collapsing the shoulders','Pike push-up hold.','Shoulders,Triceps,Abs','Upper back,Chest','hspu','',''],
+ ['whs','Wall Handstand Hold',3,'Upper body','bw','P','t n g=Wall m40',0,'Kick up with your heels on the wall, or walk up facing it|Arms locked, push the floor away|Squeeze your glutes; ribs down','Banana back|Bent elbows','Pike hold with feet on a chair.','Shoulders,Triceps','Abs,Upper back,Wrists','hspu','',''],
+ ['aph','Archer Pull-Up',3,'Upper body','bw','U','b=ir s n x0.4',4,'Very wide grip|Pull toward one hand while the other arm straightens|Lower and switch sides','Kipping|Bending the straight arm','Pull-ups.','Lats,Biceps','Mid back,Forearms,Abs','pup','','']
+);
+function moreEx(t){ const [id,name,lv,focus,bells,pat,fl,spr,cues,miss,easy,prim,sec,like,dbn,dbh]=t;
+  const e={id,name,lv,focus,pat,spr,cues:cues.split('|'),miss:miss.split('|'),easy,isNew:true,more:true,img:'img/'+(like||id)+'.jpg',prim:prim.split(','),sec:sec?sec.split(','):[]};
+  if(bells==='bw'){ e.bw=true; e.bells='none'; } else { e.bells=bells; if(bells==='two') e.dbl=true; }
+  (fl||'').split(' ').filter(Boolean).forEach(f=>{ if(f==='s') e.sided=true; else if(f==='t') e.unit='sec'; else if(f==='n') e.noFast=true; else if(f==='l') e.learn=true; else if(f==='c') e.space='crawl';
+    else if(f[0]==='x') e.scale=+f.slice(1); else if(f[0]==='m') e.maxSec=+f.slice(1); else if(f.startsWith('g=')) e.gear=f.slice(2).replace(/_/g,' ');
+    else if(f.startsWith('b=')){ e.needsBuy=true; e.buy='bar'; e.swap=f.slice(2); e.gear='Pull-up bar'; } });
+  if(e.unit==='sec') delete e.spr;
+  if(e.needsBuy) e.alt='No bar? The app swaps in '+((EXM[e.swap]||{}).name||'a no-bar move')+' automatically.';
+  if(!e.bw){ if(dbn&&dbn[0]==='>') DBV[id]=['','',dbn.slice(1)]; else { const n=dbn||(/Kettlebell/.test(name)?name.replace('Kettlebell','Dumbbell'):''); if(n||dbh) DBV[id]=[n,dbh||'']; } }
+  return e; }
+MORE_EX.map(moreEx).forEach(e=>{ if(EXM[e.id]) return; EX.push(e); EXM[e.id]=e; });
+// Bar moves can swap to moves that appear later in the list: fill in their names now
+EX.forEach(e=>{ if(e.more&&e.needsBuy) e.alt='No bar? The app swaps in '+EXM[e.swap].name.toLowerCase()+' automatically.'; });
+
+/* ---------- 1.0.26: hand-built collections for the new moves ----------
+   [name, level, format, moves ('id:10' reps · 'id:30s' seconds · '+id:30' finisher), options] */
+Object.assign(COLM,{
+  cali:{k:'cali',name:'Calisthenics',code:'CA',hero:'pup',blurb:'Pull-ups, dips, push-up variations, levers and jumps. Your body is the gym.'},
+  lab:{k:'lab',name:'Swing & Clean Lab',code:'SL',hero:'sn',blurb:'Every swing, clean and snatch variation: American, dead-stop, hang, split, bottoms-up and more.'},
+  grind:{k:'grind',name:'Strength Grinds',code:'SG',hero:'sld',blurb:'Slow, strong lifts: deadlift, squat, lunge and press variations with tempo and pauses.'},
+  pair:{k:'pair',name:'Double Bell',code:'DB',hero:'dfs',blurb:'Two bells, twice the work: double swings, cleans, presses, carries and lunges.'},
+  arms:{k:'arms',name:'Arms, Grip & Core',code:'AG',hero:'crc',blurb:'Curls, triceps, shrugs, rows, windmills and get-ups to round out your training.'}
+});
+const XCOLS=['tab','cali','lab','grind','pair','arms'];
+const MORE_DEFS=[
+ // Calisthenics
+ ['cali','Calisthenics Basics',1,'circuit','ipu:10 bsq:15 gb:12 psht:16 pl:30s +jj:30'],
+ ['cali','First Bar Session',1,'circuit','scpu:6 dh:20s ir:8 lr:8 +mc:20'],
+ ['cali','Core Foundations',1,'circuit','lr:10 bcr:16 smh:20s sph:20s pud:8'],
+ ['cali','Push-Up Ladder',1,'ladder','wpu:8 bsq:8 psht:8'],
+ ['cali','Jump Start EMOM',1,'emom','jj:30s bsq:12 hk:30s sup2:10',{rounds:3}],
+ ['cali','Bodyweight Legs',1,'circuit','bsq:15 rl:8 sgb:10 slcr:12 +hk:20'],
+ ['cali','Pull & Push',2,'circuit','chu:6 dcpu:10 ir:10 pdip:8 +hk:30'],
+ ['cali','Calisthenics Engine',2,'amrap','bp:8 skj:16 pu:12 vup:10',{minutes:15}],
+ ['cali','Bar Core',2,'circuit','hkr:10 dh:30s fk:30s vup:10 +mc:30'],
+ ['cali','Dip & Pike Ladder',2,'ladder','pdip:8 pk:8 dpu:8'],
+ ['cali','Plyo Power',2,'emom','tj:8 slj:12 bj:5',{rounds:5}],
+ ['cali','Hindu Flow',2,'circuit','hpu:8 bss:8 vup:12 inch:5 +mc:30'],
+ ['cali','100 Push-Up Ladder',2,'ladder','pu:10',{rungs:[10,15,20,25,30],restRound:60,about:'One move, five rungs: 10, 15, 20, 25 and 30 push-ups. That is 100 reps. Break the rungs up if you need to, and try to need fewer breaks every time.'}],
+ ['cali','Negatives Night',2,'circuit','nup:4 ir:10 hh:30s dpu:10'],
+ ['cali','Muscle-Up Prep',3,'circuit','pup:6 pdip:10 hlr:8 mu:3'],
+ ['cali','Handstand Day',3,'circuit','wwk:3 whs:30s pk:10 crow:20s'],
+ ['cali','The Bodyweight Benchmark',3,'amrap','pup:5 pu:10 bsq:15',{minutes:20,about:'Twenty minutes: 5 pull-ups, 10 push-ups and 15 squats per round. Count your rounds and try to beat them next time.'}],
+ ['cali','Advanced Calisthenics',3,'circuit','aph:4 ppl:8 ttb:8 bpis:5 +tj:30'],
+ ['cali','Calisthenics Gauntlet',3,'circuit','mu:3 hspu:5 ttb:8 nc:4 ppu:8'],
+ // Swing & Clean Lab
+ ['lab','Swing School',1,'circuit','kpsw:15 kdss:10 khik:10 khp2:10 +pl:30'],
+ ['lab','Clean Start',1,'circuit','kchc:5 kdss:10 kgbr:12 kgcy:30s'],
+ ['lab','Hip Snap Ladder',2,'ladder','kams:8 kh2c:8 khcl:8'],
+ ['lab','Lab EMOM',2,'emom','kssw:10 kgsc:6 kahp:12',{rounds:5}],
+ ['lab','Swing-Clean Flow',2,'complex','kscd:6 ksqc:5 khfs:4 kstc:4'],
+ ['lab','Towel & Band',2,'circuit','ktsw:10 kbsw:15 kacl:10 krcl:5 +kams:30'],
+ ['lab','Tactical Clean Ladder',2,'ladder','ktcl:8 klsw:8 kgsj:8'],
+ ['lab','Snatch Lab',3,'emom','kdsn:5 khsn:5 kasn:12 kspn:3',{rounds:4}],
+ ['lab','Double Bell Ballistics',3,'circuit','kdsw:10 kdhp:8 kodc:6 kdbs:5 +kdac:30'],
+ ['lab','Bottoms-Up Lab',3,'circuit','kbuc:4 kbus:3 kbfp:5 kbcu:6'],
+ ['lab','Split & Cluster',3,'complex','kspc:3 kclu:3 kjrk:3 kdsq:2'],
+ // Strength Grinds
+ ['grind','Hinge Basics',1,'circuit','krdl:10 ksdl:8 kgbr:12 kfrp:15'],
+ ['grind','Squat Basics',1,'circuit','kbxs:10 kssq:8 ksmq:10 kspo:8 +bsq:30'],
+ ['grind','Press & Row Basics',1,'circuit','khkp:6 ktrw:8 kcfp:10 kcsr:8'],
+ ['grind','Goblet Variations',1,'circuit','kcgs:10 khgs:10 kbsg:8 kgfl:8 kwdl:10'],
+ ['grind','Tempo Day',2,'circuit','ktdl:6 ktsq:6 kpdl:6 k15s:5'],
+ ['grind','Single-Leg Strength',2,'circuit','kbrd:8 kgbs:8 kssl:6 klsu:8 +kgsj:30'],
+ ['grind','Lunge Ladder',2,'ladder','kglr:8 kslr:8 kptl:8'],
+ ['grind','Z-Press Builder',2,'circuit','kzpr:5 kmrw:8 kgfp:8 khko:6 kbdr:8'],
+ ['grind','Posterior Chain',2,'circuit','kgm:10 kzgm:8 kstf:8 ksdh:10 kslb:8'],
+ ['grind','Squat Lab',2,'circuit','kbgs:8 krsq:6 kzsq:8 kans:6 kapb:5'],
+ ['grind','Step & Lunge',2,'circuit','krsu:8 ksdn:6 krfl:6 kcll:6 kgwl:10'],
+ ['grind','Straddle & Bench',2,'circuit','kstr:8 kjdl:6 kbnp:10 kpnr:8 kdfd:8'],
+ ['grind','Overhead Strength',3,'circuit','kohs:4 kohl:5 krbs:6 kspj:3'],
+ ['grind','Iron Grinds',3,'ladder','kors:5 krcs:5 ksis:5'],
+ ['grind','Deck Squat Challenge',3,'circuit','kdks:4 kkts:6 kowl:6 kswl:8'],
+ // Double Bell
+ ['pair','Pair Foundations',2,'circuit','kddl:8 kdbr:8 kdfp:8 kdsu:8 +kosw:30'],
+ ['pair','Two-Bell Carry Day',2,'circuit','kfar:40s kdrk:30s kmix:30s kfsh:12'],
+ ['pair','Two-Bell Push',2,'circuit','khpu:10 kibp:8 kafp:10 kdrd:10 kdsd:10'],
+ ['pair','Double Complex',3,'complex','kdsc:4 kdpp:4 kdrl:4 kdrd:6'],
+ ['pair','Two-Bell Thunder',3,'amrap','kdsw:10 kdth:6 khpu:8 kdsr:6',{minutes:15}],
+ ['pair','Seesaw Strength',3,'circuit','kdac:8 kafp:10 kdzp:5 kasq:5'],
+ ['pair','Double Bell Legs',3,'circuit','kdwl:8 kdbb:6 kdsl:5 kdsp:6'],
+ ['pair','Double Overhead',3,'circuit','kdos:4 kdjk:4 kdwm:3 kofc:4'],
+ // Arms, Grip & Core
+ ['arms','Bell Arms',1,'circuit','khcu:10 kote:10 khmc:8 kskc:10'],
+ ['arms','Upper Back Health',1,'circuit','krfy:10 kupr:10 kfpl:10 rsa:8'],
+ ['arms','Curl & Carry',1,'circuit','kshc:8 kccu:8 kgcy:30s ksmp:30s krmp:30s'],
+ ['arms','Arm Pump Ladder',2,'ladder','kccu:8 ktat:8 ksur:8'],
+ ['arms','Grip Burner',2,'circuit','ktcu:8 kbcu:5 ktsw:10 kssh:10 kfsh:12'],
+ ['arms','Core & Windmills',2,'circuit','klwm:5 klsw:10 krmp:30s ksmp:30s kopu:6'],
+ ['arms','Push-Up Variations',2,'circuit','kcpu:8 kopu:6 khpu:8 kote:10'],
+ ['arms','Get-Down Day',3,'circuit','khgu:3 kgdn:2 kdwm:3 kmix:30s']
+];
+function moreItem(tok,lv){ const fin=tok[0]==='+'; const [id,v]=(fin?tok.slice(1):tok).split(':'); const e=EXM[id]; if(!e||v==='0') return null;
+  if(fin) return {ex:id,fin:true,sets:lv>1?3:2,secs:+v||30};
+  if(e.unit==='sec'||/s$/.test(v)) return {ex:id,secs:Math.min(e.maxSec||99,parseInt(v)||30)};
+  return {ex:id,reps:+v||8}; }
+MORE_DEFS.forEach(([col,name,lv,fmt,moves,o],i)=>{ o=o||{}; const items=moves.split(' ').map(t=>moreItem(t,lv)).filter(Boolean); if(!items.length) return;
+  const n=WORKOUTS.filter(w=>w.col===col).length+1;
+  const w={id:WORKOUTS.length+1,col,lv,fmt,name,code:COLM[col].code+'-'+String(n).padStart(2,'0'),items};
+  if(fmt==='circuit'){ w.rounds=o.rounds||[0,3,4,4][lv]; w.restEx=[0,30,25,20][lv]; w.restRound=[0,60,60,60][lv]; }
+  if(fmt==='emom'){ w.rounds=o.rounds||4; w.minutes=w.rounds*items.filter(i=>!i.fin).length; }
+  if(fmt==='amrap') w.minutes=o.minutes||[0,10,15,20][lv];
+  if(fmt==='ladder'){ w.rungs=o.rungs||[[],[2,4,6,8],[2,4,6,8,10],[3,6,9,12,15]][lv]; w.restRound=o.restRound||[0,45,40,30][lv]; }
+  if(fmt==='complex'){ w.rounds=o.rounds||[0,3,4,5][lv]; w.restRound=90; }
+  if(o.about) w.about=o.about;
+  WORKOUTS.push(finishWorkout(w)); });
 const MOBILITY=WORKOUTS.filter(w=>w.mob);
 const mobByName=n=>MOBILITY.find(w=>w.name===n);
 const classicByName=n=>CLASSICS.find(w=>w.name===n);
@@ -1668,7 +1981,7 @@ const BD_GROUPS=[['','All'],['Lower body','Lower'],['Upper body','Upper'],['Core
 function bdPicker(){ document.querySelectorAll('#bdpick').forEach(x=>x.remove()); UI.bdp=UI.bdp||{q:'',g:''}; UI.bdAdded=0;
   const box=document.createElement('div'); box.className='celeb'; box.id='bdpick'; box.setAttribute('role','dialog'); box.setAttribute('aria-label','Add moves');
   box.innerHTML=`<div class="celeb-card bdpcard" style="text-align:left"><div class="row between"><h2>Add moves</h2><button class="btn pri sm" data-act="bdpdone" id="bdpdone">Done</button></div>
-    <input type="search" class="search" id="bdq" placeholder="Search moves" value="${esc(UI.bdp.q)}" style="margin-top:10px;width:100%">
+    <input type="search" class="search" id="bdq" enterkeyhint="search" placeholder="Search moves" value="${esc(UI.bdp.q)}" style="margin-top:10px;width:100%">
     <div class="chips" style="margin-top:8px">${BD_GROUPS.map(([g,l])=>`<button class="chip" data-act="bdpg" data-g="${g}" aria-pressed="${UI.bdp.g===g}">${l}</button>`).join('')}</div>
     <div id="bdplist" class="bdplist"></div></div>`;
   box.addEventListener('click',e=>{ if(e.target===box) ACT.bdpdone(); }); document.body.appendChild(box); bdPickList(); }
@@ -1743,7 +2056,7 @@ function vMine(){ UI.cm=UI.cm||{tab:'pop',q:''}; const L=mywList().map(d=>myW(d.
       ${saved.length?`<h3 style="margin-top:16px">Saved from others</h3><div class="cards" style="margin-top:8px">${saved.map(cmCard).join('')}</div>`:''}
       <form class="row" data-form="wcode" style="gap:8px;margin-top:14px;flex-wrap:nowrap"><input type="text" id="wc" maxlength="7" placeholder="Have a code? e.g. 7F3B2A" autocapitalize="characters" aria-label="Workout code" style="flex:1;min-width:0"><button class="btn" type="submit">Open</button></form></div>
     <div class="row between" style="margin-bottom:8px;gap:8px"><h2 style="margin:0">Discover</h2><div class="seg" role="group" aria-label="Discover">${tabs.map(([k,l])=>`<button data-act="cmtab" data-t="${k}" aria-pressed="${UI.cm.tab===k}">${l}</button>`).join('')}</div></div>
-    <input type="search" class="search" id="cq" placeholder="Search community workouts" value="${esc(UI.cm.q)}" style="width:100%;margin-bottom:10px" aria-label="Search community workouts">
+    <input type="search" class="search" id="cq" enterkeyhint="search" placeholder="Search community workouts" value="${esc(UI.cm.q)}" style="width:100%;margin-bottom:10px" aria-label="Search community workouts">
     <div id="clist" class="cards"></div>`; }
 function cmCardMine(w){ const vis=w.vis==='public'?'Public':w.vis==='friends'?'Friends':'Only you'; return `<article class="wcard ${LV[w.lv].cls}">
     <div class="thumb">${pic(w.items[0].ex)}</div>
@@ -1802,8 +2115,11 @@ async function profileWorkouts(id){ const el=document.getElementById('pwork'); i
 function streak(){ const days=new Set(S.history.map(h=>h.d)); let d=new Date(TODAY); if(!days.has(iso(d))) d=addDays(d,-1); let n=0; while(days.has(iso(d))){ n++; d=addDays(d,-1);} return n; }
 function weekDays(){ const m=monday(TODAY); return [...Array(7)].map((_,i)=>addDays(m,i)); }
 function sessionsBetween(a,b){ return S.history.filter(h=>h.d>=a && h.d<=b); }
+// Gear a session counted as. Older sessions were all kettlebell or bodyweight.
+const hGear=h=>h.gear||(h.bw?'bw':h.fmt==='mobility'?'mob':'kb');
+const GEARS={kb:'Kettlebell',db:'Dumbbell',bw:'Calisthenics'};
 /* Today's pick: a different collection from the last 3 days, and no repeat of the same standout move within 7 days */
-function pickPool(lv){ const noBell=S.prefs.hasBell===false; if(locked()&&lv>2) lv=2; return WORKOUTS.filter(w=>w.col&&w.col!=='orig'&&w.lv===lv&&(noBell?w.bw:w.col!=='bwstr')&&(w.equip!=='Double bells'||S.prefs.pair)); }
+function pickPool(lv){ const noBell=S.prefs.hasBell===false; if(locked()&&lv>2) lv=2; return WORKOUTS.filter(w=>w.col&&w.col!=='orig'&&w.lv===lv&&(noBell?w.bw:w.col!=='bwstr'&&w.col!=='cali')&&(w.equip!=='Double bells'||S.prefs.pair)); }
 function todaysPick(){ const lv=S.prefs.level||1, t=iso(TODAY), pool=pickPool(lv);
   const since=d=>iso(addDays(TODAY,-d)), past=S.history.filter(h=>h.d<t);
   const recCols=new Set(past.filter(h=>h.d>=since(3)).map(h=>h.col).filter(Boolean)), recStar=new Set(past.filter(h=>h.d>=since(7)).map(h=>h.star).filter(Boolean));
@@ -1853,7 +2169,7 @@ function teamTotals(c){ const sc=myScore(c); const t={1:0,2:0}; c.members.forEac
 // Your own and community workouts have phone-specific ids, so challenges match them by their cloud id.
 function hCid(h){ if(h.cid) return h.cid; if(h.id>=5000&&h.id<9000){ const d=mywList().find(x=>x.id===h.id); return d&&d.cid||null; } if(h.id>=9000){ const w=W(h.id); return w&&w.cid||null; } return null; }
 function myScore(c){
-  const hs=sessionsBetween(c.start,c.end); const wk=h=>h.moves?{lv:h.lv,fmt:h.fmt,bw:h.bw,items:h.moves.map(ex=>({ex}))}:W(h.id);
+  const hs=sessionsBetween(c.start,c.end).filter(h=>!c.gear||hGear(h)===c.gear); const wk=h=>h.moves?{lv:h.lv,fmt:h.fmt,bw:h.bw,items:h.moves.map(ex=>({ex}))}:W(h.id);
   switch(c.metric){
     case 'minutes': case 'team': case 'goalmin': case 'tvmin': return hs.reduce((a,h)=>a+h.min,0);
     case 'workout': return hs.filter(h=>c.wcid?hCid(h)===c.wcid:h.id===c.wid).length;
@@ -1874,12 +2190,13 @@ function scoreFor(c,mid){
   if(c.metric==='streak') return Math.min(f.streak,el);
   if(c.metric==='weekend') return Math.round(el/7*2*j*0.8);
   if(c.metric==='workout') return Math.floor(el*j/4);
-  if(['move','level','format','bw'].includes(c.metric)) return Math.round(f.spw/7*el*j*0.35);
+  if(['move','level','format','bw'].includes(c.metric)||c.gear) return Math.round(f.spw/7*el*j*0.35);
   return Math.round(f.spw/7*el*j);
 }
 function standings(c){ return c.members.map(m=>({id:m.id,st:m.st||'joined',score:scoreFor(c,m.id)})).sort((a,b)=>b.score-a.score); }
 const unit = c => MIN_METRICS.includes(c.metric)?'min':c.metric==='streak'?'days':'';
-function metricName(c){
+function metricName(c){ const g=c.gear&&GEARS[c.gear]?' · '+GEARS[c.gear].toLowerCase()+' only':''; return metricName0(c)+g; }
+function metricName0(c){
   const t=c.target?` (goal: ${c.target.toLocaleString()}${MIN_METRICS.includes(c.metric)?' min':''})`:'';
   switch(c.metric){
     case 'minutes': return 'minutes trained'+t;
@@ -2056,7 +2373,7 @@ async function cloudLoad(force){
   if(pendLink&&signedIn()){ const l=pendLink; pendLink=null; setTimeout(()=>handleLink(l),300); }
 }
 function chalFromRow(r){ const rule=r.rule||{}; const c={id:r.id,cloud:true,owner:r.owner,name:r.name,metric:r.metric,start:r.start_date,end:iso(addDays(fromIso(r.start_date),r.days-1)),stake:r.stake||'',group:r.group_id||null,members:(r.challenge_members||[]).map(m=>({id:m.user_id,score:m.score,daily:m.daily||{},team:m.team||null}))};
-  if(r.target) c.target=r.target; ['wid','wcid','wname','moves','lv','fmt'].forEach(k=>{ if(rule[k]!=null) c[k]=rule[k]; }); c.joined=c.members.some(m=>m.id===uid()); return c; }
+  if(r.target) c.target=r.target; ['wid','wcid','wname','moves','lv','fmt','gear'].forEach(k=>{ if(rule[k]!=null) c[k]=rule[k]; }); c.joined=c.members.some(m=>m.id===uid()); return c; }
 async function syncScores(){ if(!signedIn()) return; const me=uid();
   for(const c of CL.chals.filter(c=>c.joined)){ const sc=myScore(c); const m=c.members.find(x=>x.id===me); if(!m) continue; const dl=CL.noDaily?null:myDaily(c);
     if(m.score===sc&&(!dl||JSON.stringify(dl)===JSON.stringify(m.daily||{}))) continue; m.score=sc; if(dl) m.daily=dl;
@@ -2145,7 +2462,7 @@ async function dropFriend(id,msg){ const me=uid(); const {error}=await sb.from('
   CL.incoming=CL.incoming.filter(x=>x!==id); CL.outgoing=CL.outgoing.filter(x=>x!==id); CL.friends=CL.friends.filter(x=>x!==id); route(); toast(msg); }
 async function createCloudChallenge(c){
   if(VS(c)&&CL.noTeam) throw new Error('Team battles need the latest server update (migrate-1.0.26.sql).');
-  const rule={}; ['wid','wcid','wname','moves','lv','fmt'].forEach(k=>{ if(c[k]!=null) rule[k]=c[k]; });
+  const rule={}; ['wid','wcid','wname','moves','lv','fmt','gear'].forEach(k=>{ if(c[k]!=null) rule[k]=c[k]; });
   const crow={owner:uid(),name:c.name,metric:c.metric,rule,target:c.target||null,days:contestDays(c).len,start_date:c.start,stake:c.stake||null}; if(c.group) crow.group_id=c.group;
   const {data,error}=await sb.from('challenges').insert(crow).select('id,owner,name,metric,rule,target,days,start_date,stake,created_at'+(c.group?',group_id':'')).single();
   if(error) throw error;
@@ -2200,7 +2517,7 @@ function lastSeen(id){ const a=CL.acts.find(a=>a.user_id===id&&a.kind==='workout
 function agoTxt(t){ const s=(Date.now()-new Date(t))/1000; if(s<90) return 'just now'; if(s<3600) return Math.round(s/60)+' min ago'; if(s<86400) return Math.round(s/3600)+' h ago'; const d=Math.round(s/86400); return d===1?'yesterday':d+' days ago'; }
 const BAG='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 10V6a3 3 0 0 1 6 0v4"/></svg>';
 const GEAR='<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>';
-const APPV='1.0.25';
+const APPV='1.0.26';
 /* ---------- Safety: word filter, block and report (Apple 1.2 / Google UGC) ---------- */
 const BAD_S='shpx,fuvg,phag,avttre,avttn,snttbg,juber,nffubyr,cbea,ergneq,zbgures,xvxr,crqb,zbyrfg,pbpxfhpx,wvmm'.split(',').map(w=>w.replace(/[a-z]/g,c=>String.fromCharCode((c.charCodeAt(0)-84)%26+97)));
 const BAD_W=new Set('snt,sntf,qvpx,qvpxf,pbpx,pbpxf,chffl,encr,encrq,encvfg,anmv,anmvf,fcvp,puvax,gjng,fyhg,fyhgf,ovgpu,ovgpurf,xlf,uvgyre,jnax,phz,gvgf,qlxr,genaal,pbba,urvy,frk,kkk,ahqr,ahqrf'.split(',').map(w=>w.replace(/[a-z]/g,c=>String.fromCharCode((c.charCodeAt(0)-84)%26+97))));
@@ -2617,9 +2934,9 @@ function vWorkouts(){
   const seg=`<div class="seg" role="group" aria-label="Browse"><button data-act="fview" data-m="mine" aria-pressed="${F.view==='mine'}">Community</button><button data-act="fview" data-m="cols" aria-pressed="${F.view==='cols'}">Collections</button><button data-act="fview" data-m="classic" aria-pressed="${F.view==='classic'}">Classics</button><button data-act="fview" data-m="mob" aria-pressed="${F.view==='mob'}">Stretch</button><button data-act="fview" data-m="all" aria-pressed="${F.view==='all'}">All</button></div>`;
   if(F.view==='mine') return `<div class="head"><div><h1>Community</h1><p class="sub">Build your own workouts, share them with friends or everyone, and try what other people made.</p></div>${seg}</div>${vMine()}`;
   if(F.view==='cols' && !F.col){
-    const cards=[...COLS.map(c=>c.k),'tab','orig'].map(k=>{ const c=COLM[k], n=WORKOUTS.filter(w=>w.col===k).length;
+    const cards=[...COLS.map(c=>c.k),...XCOLS,'orig'].map(k=>{ const c=COLM[k], n=WORKOUTS.filter(w=>w.col===k).length;
       return `<button class="ccard" data-act="fcol" data-c="${k}">${pic(c.hero)}<span class="cc-b"><b>${esc(c.name)}</b><span class="small muted">${esc(c.blurb)}</span><span class="small num">${n} workouts</span></span></button>`; }).join('');
-    return `<div class="head"><div><h1>Workouts</h1><p class="sub">${WORKOUTS.filter(w=>w.col).length} sessions in ${COLS.length} collections plus BellForge Originals, built from ${EX.filter(e=>e.pat).length} moves. <button class="infobtn" data-act="fmtinfo" data-f="">Workout types explained</button></p></div>${seg}</div>
+    return `<div class="head"><div><h1>Workouts</h1><p class="sub">${WORKOUTS.filter(w=>w.col).length} sessions in ${COLS.length+XCOLS.length} collections plus BellForge Originals, built from ${EX.filter(e=>e.pat).length} moves. <button class="infobtn" data-act="fmtinfo" data-f="">Workout types explained</button></p></div>${seg}</div>
     ${fmtChips(F)}
     <div class="panel slim cmcta" style="margin-bottom:16px"><div><h3>Community workouts</h3><p class="small muted" style="margin-top:2px">Try workouts other athletes built, or build your own and share it.</p></div><button class="btn sm pri" data-act="fview" data-m="mine">Open</button></div>
     <div class="ccards">${cards}</div>`;
@@ -2631,16 +2948,16 @@ function vWorkouts(){
   return `
   <div class="head"><div>${C?`<button class="backlink" data-act="fcol" data-c="" style="margin-bottom:4px">‹ All collections</button>`:''}<h1>${C?esc(C.name):'Workouts'}</h1><p class="sub">${sub}</p></div>${seg}</div>
   ${kb?fmtChips(F):''}
-  <div class="filters">${F.view==='mob'?'':lvSeg}<input type="text" class="search" id="wq" placeholder="Search by name, move or code" value="${esc(F.q)}" aria-label="Search workouts"></div>
+  <div class="filters">${F.view==='mob'?'':lvSeg}<input type="text" class="search" id="wq" enterkeyhint="search" placeholder="Search by name, move or code" value="${esc(F.q)}" aria-label="Search workouts"></div>
   <div class="filters">
-    ${F.view==='all'?`<select data-ch="col" aria-label="Collection"><option value="">Any collection</option>${opt([...COLS,COLM.tab,COLM.orig].map(c=>[c.k,c.name]),F.col)}</select>`:''}
+    ${F.view==='all'?`<select data-ch="col" aria-label="Collection"><option value="">Any collection</option>${opt([...COLS,...XCOLS.map(k=>COLM[k]),COLM.orig].map(c=>[c.k,c.name]),F.col)}</select>`:''}
     ${kb?`<select data-ch="bells" aria-label="Bells"><option value="">Any bells</option>${opt([['0','No bell'],['1','One bell'],['2','Two bells']],F.bells)}</select>
     <select data-ch="space" aria-label="Space"><option value="">Any space</option>${opt([['small','Small space (no crawling)']],F.space)}</select>
     <select data-ch="fmt" aria-label="Format"><option value="">Any format</option>${opt(Object.entries(FMT).filter(([k])=>k!=='classic'&&k!=='mobility').map(([k,v])=>[k,v.name]),F.fmt)}</select>`:''}
     <select data-ch="dur" aria-label="Duration"><option value="">Any length</option>${opt([['s','15 min or less'],['m','16–25 min'],['l','26–40 min'],['x','Over 40 min']],F.dur)}</select>
     <button class="btn sm" data-act="fsaved" aria-pressed="${F.saved}">Saved offline (${S.saved.length})</button>
   </div>
-  ${C&&C.k==='bwstr'?gearPanel():''}
+  ${C&&(C.k==='bwstr'||C.k==='cali')?gearPanel():''}
   <p class="small muted" id="wcount" style="margin-bottom:10px"></p>
   <div class="cards" id="wlist"></div>
   <div style="text-align:center;margin-top:18px" id="wmore"></div>`;
@@ -2694,7 +3011,7 @@ function vDetail(w0){
   <div class="panel">
     <div class="dhead">
       <div><div class="code">${esc(w0.code)}</div><h1 style="margin-top:4px">${esc(w0.name)}</h1>${cu?customInfo(w0):''}
-        ${w.mob||w.original?`<p class="muted" style="margin-top:6px;max-width:62ch">${esc(w.about)}</p>`:''}${w.classic?`<p style="margin-top:6px;font-weight:600">${esc(w.credit)}</p><p class="muted" style="margin-top:4px;max-width:62ch">${esc(w.about)}</p>`:w.original?'':`<p class="muted" style="margin-top:6px;max-width:62ch">${FMT[w.fmt].desc}</p>`}
+        ${w.mob||w.original||(w.about&&!w.classic)?`<p class="muted" style="margin-top:6px;max-width:62ch">${esc(w.about)}</p>`:''}${w.classic?`<p style="margin-top:6px;font-weight:600">${esc(w.credit)}</p><p class="muted" style="margin-top:4px;max-width:62ch">${esc(w.about)}</p>`:w.original?'':`<p class="muted" style="margin-top:6px;max-width:62ch">${FMT[w.fmt].desc}</p>`}
         <div class="facts">
           <div><span>Level</span><b><span class="chip lvchip ${LV[w.lv].cls}" style="font-size:13px">${LV[w.lv].name}</span></b></div>
           <div><span>Format</span><b>${w.classic?'Kettlebell classic':w.mob?'Stretch & mobility':FMT[w.fmt].name}<button class="infobtn" data-act="fmtinfo" data-f="${w.classic?'classic':w.mob?'mobility':w.fmt}" aria-label="What is this workout type?">ⓘ</button></b></div>
@@ -2803,7 +3120,7 @@ function finish(){
   const hw=T.wobj||(T.wid?W(T.wid):null);
   const xpBefore=totalXP(), lvBefore=levelFor(xpBefore).L;
   try{ markDone(hw); track('workout_done',{min,custom:!!(hw&&hw.custom)}); track('first_finish',{min}); }catch(e){}
-  S.history.push({d:iso(TODAY),id:T.wid||0,min,name:T.title,lv:hw?hw.lv:0,fmt:hw?hw.fmt:'custom',bw:!!(hw&&hw.bw),moves:hw?[...new Set(hw.items.map(i=>i.ex))]:[T.steps[0]&&T.steps[0].ex].filter(Boolean),cid:hw&&hw.cid||null,col:hw&&hw.col||null,star:hw&&hw.star||null,secs:Math.round(T.elapsed),rounds:T.rounds||0});
+  S.history.push({d:iso(TODAY),id:T.wid||0,min,name:T.title,lv:hw?hw.lv:0,fmt:hw?hw.fmt:'custom',bw:!!(hw&&hw.bw),gear:hw&&hw.mob?'mob':hw&&hw.bw?'bw':dbOn()?'db':'kb',moves:hw?[...new Set(hw.items.map(i=>i.ex))]:[T.steps[0]&&T.steps[0].ex].filter(Boolean),cid:hw&&hw.cid||null,col:hw&&hw.col||null,star:hw&&hw.star||null,secs:Math.round(T.elapsed),rounds:T.rounds||0});
   if(T.prog && S.enrolled[T.prog.pid] && !S.enrolled[T.prog.pid].done.includes(T.prog.k)) S.enrolled[T.prog.pid].done.push(T.prog.k);
   else if(!T.prog && T.wid) Object.keys(S.enrolled||{}).forEach(pid=>{ const p=PM[pid], k=p?nextSlot(p):-1; if(k>=0&&p.sched[k]===T.wid){ S.enrolled[pid].done.push(k); T.prog={pid,k}; } });
   S.feed.unshift({t:Date.now(),txt:`You finished ${T.title} (${min} min)`});
@@ -2993,13 +3310,35 @@ const TEMPLATES = [
  ['Classics','10,000 Swing Challenge','Complete the 500 Swing Day 20 times in 30 days: 10,000 swings.','workout',30,{wid:'c:500 Swing Day',target:20}],
  ['Classics','Humane Burpee Week','Do the Humane Burpee 3 times this week.','workout',7,{wid:'c:Humane Burpee',target:3}],
  ['Classics','Armor Month','Do the Armor Building Complex 12 times in 30 days.','workout',30,{wid:'c:Armor Building Complex',target:12}],
- ['Bodyweight','No-Bell Week','Four bodyweight sessions in seven days.','bw',7,{target:4}],
- ['Bodyweight','Push-Up Club','Most push-up sessions in 14 days.','move',14,{moves:['pu','ap','ppu','pk']}],
- ['Bodyweight','Plank Ladder','Most plank and core-hold sessions in 14 days.','move',14,{moves:['pl','sp','hh','ls']}],
- ['Bodyweight','Burpee Battle','Most burpee sessions in 14 days.','move',14,{moves:['bp']}],
- ['Bodyweight','Pull-Up Project','Most pull-up and row sessions in 30 days.','move',30,{moves:['pup','ir']}]
-].map(([cat,name,desc,metric,days,x],i)=>({i,cat,name,desc,metric,days,...x})).map(t=>(typeof t.wid==='string'&&t.wid.startsWith('c:'))?{...t,wid:classicByName(t.wid.slice(2)).id}:(typeof t.wid==='string'&&t.wid.startsWith('o:'))?{...t,wid:WORKOUTS.find(w=>w.name===t.wid.slice(2)).id}:t);
-const TCATS=['All','Classics','Originals','Starter','Consistency','Volume','Team','Skill','Primal','Mobility','Level & format','Seasonal','Bodyweight'];
+ ['Calisthenics','No-Bell Week','Four bodyweight sessions in seven days.','bw',7,{target:4}],
+ ['Calisthenics','Push-Up Club','Most push-up sessions in 14 days.','move',14,{moves:['pu','ap','ppu','pk']}],
+ ['Calisthenics','Plank Ladder','Most plank and core-hold sessions in 14 days.','move',14,{moves:['pl','sp','hh','ls']}],
+ ['Calisthenics','Burpee Battle','Most burpee sessions in 14 days.','move',14,{moves:['bp']}],
+ ['Calisthenics','Pull-Up Project','Most pull-up and row sessions in 30 days.','move',30,{moves:['pup','chu','nup','ir']}],
+ ['Calisthenics','Calisthenics Month','12 calisthenics sessions in 30 days.','goal',30,{gear:'bw',target:12}],
+ ['Calisthenics','Bodyweight Battle','Most calisthenics sessions in 14 days.','sessions',14,{gear:'bw'}],
+ ['Calisthenics','Bodyweight Minutes','Most calisthenics minutes in 14 days.','minutes',14,{gear:'bw'}],
+ ['Calisthenics','Calisthenics Team Battle','Two teams race to log the most calisthenics workouts in 14 days.','tvses',14,{gear:'bw'}],
+ ['Calisthenics','Bar Club','Most pull-up bar sessions in 30 days.','move',30,{moves:['pup','chu','nup','scpu','dh','hkr','hlr','ttb','mu','aph']}],
+ ['Calisthenics','Dip Club','Most dip sessions in 14 days.','move',14,{moves:['dip','pdip']}],
+ ['Calisthenics','Core of Steel','Most leg-raise, V-up and hollow sessions in 14 days.','move',14,{moves:['hh','vup','lr','hkr','hlr','ttb','ls','fk']}],
+ ['Calisthenics','Handstand Path','Most handstand, pike and crow sessions in 30 days.','move',30,{moves:['pk','hspu','wwk','whs','crow']}],
+ ['Calisthenics','Jump Week','Most jump-training sessions in seven days.','move',7,{moves:['js','tj','bj','skj','slj','ppu','frog']}],
+ ['Calisthenics','100 Push-Up Month','Do the 100 Push-Up Ladder six times in 30 days.','workout',30,{wid:'k:100 Push-Up Ladder',target:6}],
+ ['Calisthenics','Benchmark Battle','Do The Bodyweight Benchmark the most times in 14 days.','workout',14,{wid:'k:The Bodyweight Benchmark'}],
+ ['Dumbbell','Dumbbell Dozen','12 dumbbell sessions in 30 days.','goal',30,{gear:'db',target:12}],
+ ['Dumbbell','Dumbbell Week','Most dumbbell sessions in seven days.','sessions',7,{gear:'db'}],
+ ['Dumbbell','Dumbbell Minutes','Most minutes with a dumbbell in 14 days.','minutes',14,{gear:'db'}],
+ ['Dumbbell','Dumbbell Streak','Longest daily dumbbell streak in 30 days.','streak',30,{gear:'db'}],
+ ['Dumbbell','Dumbbell Team Battle','Two teams, most dumbbell minutes in 14 days.','tvmin',14,{gear:'db'}],
+ ['Kettlebell','Bell Only Month','12 kettlebell sessions in 30 days.','goal',30,{gear:'kb',target:12}],
+ ['Kettlebell','Kettlebell Minutes','Most kettlebell minutes in 14 days.','minutes',14,{gear:'kb'}],
+ ['Kettlebell','Kettlebell Team Battle','Two teams race to log the most kettlebell workouts in 14 days.','tvses',14,{gear:'kb'}],
+ ['Kettlebell','Swing Lab Fortnight','Most sessions with American, dead-stop, double or hand-to-hand swings in 14 days.','move',14,{moves:['kams','kdss','kdsw','kosw','h2h','kssw','kpsw']}],
+ ['Kettlebell','Double Bell Month','Most double kettlebell sessions in 30 days.','move',30,{moves:['dcl','dpr','dfs','kdsw','kddl','kdfp','kdbr','kdpp','kdth','kfar','kdrk','kdsc']}],
+ ['Kettlebell','Grind Week','Most deadlift, squat and press variation sessions in seven days.','move',7,{moves:['krdl','kgm','ktdl','kpdl','ktsq','k15s','kzpr','khkp','kbxs','kans']}]
+].map(([cat,name,desc,metric,days,x],i)=>({i,cat,name,desc,metric,days,...x})).map(t=>(typeof t.wid==='string'&&t.wid.startsWith('k:'))?{...t,wid:WORKOUTS.find(w=>w.name===t.wid.slice(2)).id}:(typeof t.wid==='string'&&t.wid.startsWith('c:'))?{...t,wid:classicByName(t.wid.slice(2)).id}:(typeof t.wid==='string'&&t.wid.startsWith('o:'))?{...t,wid:WORKOUTS.find(w=>w.name===t.wid.slice(2)).id}:t);
+const TCATS=['All','Classics','Originals','Starter','Consistency','Volume','Team','Skill','Primal','Mobility','Level & format','Seasonal','Calisthenics','Dumbbell','Kettlebell'];
 function leaderboard(c,max){
   const sd=standings(c); const team=c.metric==='team'||c.metric==='teams';
   const top=c.target&&!team?c.target:Math.max(1,...sd.map(x=>x.score)); const u=unit(c);
@@ -3011,7 +3350,7 @@ function leaderboard(c,max){
       <b class="num">${x.score}${c.target&&!team?'<span class="muted small">/'+c.target+'</span>':''}</b></div>`; }).join('')}</div>`;
 }
 function ruleText(t){ return `${t.days} days · ${metricName(t)}`; }
-function chalGoLabel(c){ return c.metric==='workout'?'Start the workout':['move','level','format','bw'].includes(c.metric)?'Find a workout that counts':"Start today's workout"; }
+function chalGoLabel(c){ return c.metric==='workout'?'Start the workout':['move','level','format','bw'].includes(c.metric)||c.gear==='bw'?'Find a workout that counts':"Start today's workout"; }
 async function chalGo(id){ const c=[...CL.chals,...S.contests].find(x=>String(x.id)===String(id)); if(!c) return;
   const go=w=>{ if(!w) return toast("That workout isn't available anymore"); if(needsPremW(w)) return paywall('workout'); startW(w); if(location.hash==='#timer') route(); else location.hash='timer'; };
   const F=(o)=>{ UI.filters={...UI.filters,view:'all',col:'',lv:0,bells:'',fmt:'',q:'',limit:24,...o}; if(location.hash==='#workouts') route(); else location.hash='workouts'; };
@@ -3025,7 +3364,9 @@ async function chalGo(id){ const c=[...CL.chals,...S.contests].find(x=>String(x.
   if(c.metric==='move'&&c.moves&&c.moves.length) return F({q:EXM[c.moves[0]].name});
   if(c.metric==='level') return F({lv:c.lv});
   if(c.metric==='format') return F({fmt:c.fmt});
-  if(c.metric==='bw') return F({bells:'0'});
+  if(c.metric==='bw'||c.gear==='bw') return F({view:'cols',col:'cali'});
+  if(c.gear==='db'&&!dbOn()) toast('Turn on dumbbell mode in Progress › Settings › Equipment so your sessions count');
+  if(c.gear==='kb'&&dbOn()) toast('Dumbbell mode is on. Turn it off in Settings so these sessions count as kettlebell');
   go(todaysPick()); }
 function challengeCard(c){
   const cd=contestDays(c); const sc=myScore(c); const ended=cd.left===0&&cd.el>=cd.len;
@@ -3061,6 +3402,7 @@ function newChallengePanel(){
           <option value="tvses" ${D.metric==='tvses'?'selected':''}>Team battle: workouts</option>
           ${D.wid?`<option value="workout" selected>Completions of ${esc(W(D.wid).name)}</option>`:''}
         </select></label>
+        <label class="f" style="flex:1 1 140px">What counts<select id="cg"><option value="">Any workout</option>${Object.entries(GEARS).map(([k,v])=>`<option value="${k}">${v} only</option>`).join('')}</select></label>
         <label class="f" style="flex:1 1 100px">Length<select id="cd">${[7,14,21,30].map(n=>`<option value="${n}" ${D.days===n?'selected':''}>${n} days</option>`).join('')}</select></label>
         <label class="f" style="flex:1 1 100px">Goal (optional)<input type="number" id="ct" min="1" max="100000" placeholder="None"></label>
       </div>`}
@@ -3203,7 +3545,7 @@ function vGroupFind(){ const back=`<button class="backlink" data-act="nav" data-
   setTimeout(()=>loadPubGroups(false),0);
   const L=(CL.gpubRows||[]).filter(g=>!isBlocked(g.owner));
   return `<div class="head"><div>${back}<h1>Find a group</h1><p class="sub">Public kettlebell groups anyone can join.</p></div><button class="btn pri" data-act="gnew">+ Create</button></div>
-    <form class="row" data-form="gfind" style="gap:8px;margin-bottom:12px;flex-wrap:nowrap"><input id="gq" type="search" maxlength="40" placeholder="Search groups" value="${esc(UI.gq||'')}" style="flex:1;min-width:0" aria-label="Search groups"><button class="btn" type="submit">Search</button></form>
+    <form class="row" data-form="gfind" style="gap:8px;margin-bottom:12px;flex-wrap:nowrap"><input id="gq" type="search" enterkeyhint="search" maxlength="40" placeholder="Search groups" value="${esc(UI.gq||'')}" style="flex:1;min-width:0" aria-label="Search groups"><button class="btn" type="submit">Search</button></form>
     <div class="panel">${CL.gpubRows==null?'<p class="small muted">Loading groups…</p>':L.length?L.map(g=>`<div class="rowitem"><span class="gemo">${esc(g.emoji)}</span><div class="who"><b>${esc(g.name)}</b><span class="small muted" style="display:block">${gMembers(g.member_count)}${g.about?' · '+esc(g.about.slice(0,90)):''}</span></div>${inGroup(g.id)?`<button class="btn sm" data-act="gopen" data-id="${g.id}">Open</button>`:`<button class="btn pri sm" data-act="gjoin" data-code="${esc(g.code)}">Join</button>`}</div>`).join('')
       :`<p class="small muted">${UI.gq?'No public groups match that name. Try another word, or start it yourself.':'No public groups yet. Create the first one.'}</p>`}</div>
     <p class="small muted" style="margin-top:10px">Have an invite link to a private group? Tap it and BellForge opens the group.</p>`; }
@@ -3393,6 +3735,7 @@ const PROGRAMS=[
  {id:'p11',track:true,name:'Primal Foundations',lv:[1,2],weeks:4,per:3,hero:'bear',cols:['primal'],desc:'Bear crawls, gorilla walks, crab reaches and more for strength, mobility and coordination.'},
  {id:'p7',bw:true,name:'No-Equipment Foundations',lv:[1],weeks:4,per:3,hero:'pu',cols:['bwstr','primal'],nobell:true,desc:'Squats, push-ups, crawls and planks with no gear at all.'},
  {id:'p8',bw:true,name:'Travel Training',lv:[1,2],weeks:3,per:4,hero:'bp',cols:['bwstr','primal'],nobell:true,nogear:true,desc:'Short, hard hotel-room sessions so travel never breaks your streak.'},
+ {id:'p12',bw:true,name:'Calisthenics Path',lv:[1,2,3],weeks:6,per:3,hero:'chu',cols:['cali'],nobell:true,desc:'From incline push-ups and dead hangs to dips, chin-ups and your first muscle-up attempts. A pull-up bar helps, but the app swaps in no-bar moves.'},
  {id:'p9',bw:true,name:'First Pull-Up',lv:[1,2,3],weeks:6,per:3,hero:'pup',cols:['bwstr'],moves:['ir','hh','pup'],desc:'Inverted rows, hollow holds and pull-ups to earn your first strict rep.'}
 ];
 PROGRAMS.forEach(p=>{
@@ -3475,7 +3818,7 @@ function peoplePanel(){ if(!signedIn()||CL.noPub||CL.noStats) return '';
     <div class="row between" style="flex-wrap:wrap;gap:6px"><h2>Find people</h2><span class="small muted">${myRank||'Public leaderboard · this week'}</span></div>
     <p class="small muted" style="margin:2px 0 10px">Public BellForge athletes, ranked by XP this week. Add anyone, then invite them to a challenge.</p>
     ${pubMe?'':`<div class="note" style="margin-bottom:10px"><span>Your profile is private, so you don't show up here. <button class="btn sm pri" data-act="gopublic" style="margin-left:6px">Go public</button></span></div>`}
-    <input id="pq" type="search" placeholder="Search by name or @username" value="${esc(CL.pubQ||'')}" style="width:100%;margin-bottom:8px" aria-label="Search people">
+    <input id="pq" type="search" enterkeyhint="search" placeholder="Search by name or @username" value="${esc(CL.pubQ||'')}" style="width:100%;margin-bottom:8px" aria-label="Search people">
     <div id="plist">${peopleRows()}</div></div>`; }
 function setPublic(on,bio){ if(!signedIn()||CL.noPub) return Promise.resolve();
   const upd={is_public:!!on}; if(bio!=null) upd.bio=bio.slice(0,160)||null;
@@ -3678,7 +4021,7 @@ function vMeals(){
   </div>
   <div class="panel">
     <div class="row between" style="flex-wrap:wrap;gap:8px"><span class="lbl">Browse all ${RX.length} recipes</span><label class="small" style="display:inline-flex;gap:6px;align-items:center"><input type="checkbox" data-mmine="1" ${f.mine?'checked':''}>Only ones that fit my diet</label></div>
-    <input id="mq" type="search" placeholder="Search recipes or ingredients (e.g. salmon, oats)" value="${esc(f.q)}" style="width:100%;margin:10px 0" aria-label="Search recipes">
+    <input id="mq" type="search" enterkeyhint="search" placeholder="Search recipes or ingredients (e.g. salmon, oats)" value="${esc(f.q)}" style="width:100%;margin:10px 0" aria-label="Search recipes">
     <div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:10px">${[['all','All'],['b','Breakfast'],['m','Lunch & dinner'],['s','Snacks']].map(([k,l])=>`<button class="chipbtn" data-act="mfs" data-v="${k}" aria-pressed="${f.s===k}">${l}</button>`).join('')}
       ${Object.entries(RTAG).map(([k,l])=>`<button class="chipbtn" data-act="mft" data-v="${k}" aria-pressed="${f.tag===k}">${l}</button>`).join('')}</div>
     <div id="mlist">${mealList()}</div>
@@ -3992,6 +4335,9 @@ const ACT={
 document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="http"]'); const Cap=window.Capacitor;
   if(a && Cap && Cap.isNativePlatform && Cap.isNativePlatform()){ e.preventDefault(); const Br=Cap.Plugins&&Cap.Plugins.Browser; if(Br) Br.open({url:a.href}); else window.open(a.href,'_system'); return; } },true);
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-act]'); if(!b) return; const f=ACT[b.dataset.act]; if(f){ e.preventDefault(); f(b,e); } });
+// Search boxes filter as you type; pressing Enter (or the keyboard's Search key) just closes the keyboard.
+document.addEventListener('keydown',e=>{ const t=e.target; if(e.key!=='Enter'||!t||t.tagName!=='INPUT') return;
+  if(t.type==='search'||t.classList.contains('search')||t.getAttribute('enterkeyhint')==='search'){ if(!t.form) e.preventDefault(); setTimeout(()=>t.blur(),0); } });
 let cqTimer=null;
 document.addEventListener('input',e=>{ const t=e.target;
   if(t.dataset.bd&&UI.bd){ const k=t.dataset.bd; UI.bd[k]=(k==='name'||k==='notes')?t.value:clampN(t.value,0,300,UI.bd[k]); bdTime(); return; }
@@ -4029,10 +4375,10 @@ document.addEventListener('submit',e=>{
     const members=[{id:'me'}];
     const code=Math.random().toString(36).slice(2,10).toUpperCase();
     if(D.tpl){ c={id:'c'+Date.now(),name,metric:D.metric,start:iso(TODAY),end:iso(addDays(TODAY,D.days-1)),members,stake:$('#cs').value.trim(),code};
-      ['target','moves','lv','fmt','wid','wcid','wname'].forEach(k=>{ if(D[k]!=null) c[k]=D[k]; }); }
+      ['target','moves','lv','fmt','wid','wcid','wname','gear'].forEach(k=>{ if(D[k]!=null) c[k]=D[k]; }); }
     else { const days=+$('#cd').value, metric=$('#cm').value, tg=+$('#ct').value;
       c={id:'c'+Date.now(),name,metric,start:iso(TODAY),end:iso(addDays(TODAY,days-1)),members,stake:$('#cs').value.trim(),code};
-      if(tg>0) c.target=tg; if(metric==='workout' && D.wid){ c.wid=D.wid; if(D.wcid) c.wcid=D.wcid; if(D.wname) c.wname=D.wname; } }
+      if(tg>0) c.target=tg; const cg=($('#cg')||{}).value; if(GEARS[cg]&&metric!=='workout') c.gear=cg; if(metric==='workout' && D.wid){ c.wid=D.wid; if(D.wcid) c.wcid=D.wcid; if(D.wname) c.wname=D.wname; } }
     if(UI.chalGroup&&signedIn()) c.group=UI.chalGroup; UI.chalGroup=null;
     S.feed.unshift({t:Date.now(),txt:`You started ${name}`}); UI.contestDraft=null; UI.newChal=false; UI.lastInvite=null;
     if(signedIn()){ createCloudChallenge(c).then(()=>{ save(); route(); const nc=CL.chals[0];
