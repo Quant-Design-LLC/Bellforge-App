@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0c0908">
 <title>BellForge Kettlebell App</title>
 <style>
@@ -406,6 +406,8 @@ label.f > select,label.f > input{text-transform:none;letter-spacing:0;font-weigh
 .wcard::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
 .wcard .thumb{border-radius:8px}
 .wcard h3{font-size:20px}
+.tapopen{cursor:pointer}
+html,body{touch-action:manipulation}
 .wcard .meta{font-size:12.5px;color:var(--muted)}
 .wcard .moves{font-size:13px;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .wcard .acts{grid-column:1/-1;display:flex;gap:8px}
@@ -1678,7 +1680,7 @@ if(!S.prefs.unit) S.prefs.unit=/^en-(US|LR|MM)$/i.test(navigator.language||'')?'
 if(!Array.isArray(S.prefs.bells)) S.prefs.bells=[];
 function save(){ try{ localStorage.setItem(KEY,JSON.stringify(S)); }catch(e){} try{ queueBackup(); }catch(e){} }
 save();
-const UI={filters:{view:'cols',col:'',lv:0,bells:'',space:'',fmt:'',dur:'',q:'',saved:false,limit:24}, len:{}, vary:{}, contestDraft:null, lastInvite:null};
+const UI={filters:{view:'all',col:'',lv:0,bells:'',space:'',fmt:'',dur:'',q:'',saved:false,limit:24}, len:{}, vary:{}, contestDraft:null, lastInvite:null};
 
 /* ---------- derived ---------- */
 const W = id => id>=9000 ? (UI.peek||{})[id] : id>=5000 ? myW(id) : WORKOUTS[id-1];
@@ -2039,8 +2041,8 @@ function cmRender(empty){ const el=$('#clist'); if(!el) return; const ws=(CL.cmR
   el.innerHTML=ws.length?ws.map(cmCard).join(''):`<div class="panel"><p class="small muted">${esc(empty||(UI.cm.q?'No workouts match that search.':'No public workouts yet. Build one and be the first.'))}</p></div>`; mountAll(el); }
 function byLine(w){ if(!w.by) return w.ownCloud?'By you':''; return `By <button class="plink" data-uid="${w.by.id}">${esc(w.by.name)}</button>${w.by.username?` <span class="muted">@${esc(w.by.username)}</span>`:''}`; }
 function cmCard(w){ return `<article class="wcard ${LV[w.lv].cls}">
-    <div class="thumb">${pic(w.items[0].ex)}</div>
-    <div><div class="code">${esc(w.code)}</div><h3>${esc(w.name)}</h3>
+    <div class="thumb tapopen" data-act="open" data-id="${w.id}">${pic(w.items[0].ex)}</div>
+    <div><div class="code">${esc(w.code)}</div><h3 class="tapopen" data-act="open" data-id="${w.id}">${esc(w.name)}</h3>
       <div class="meta">${LV[w.lv].name} · ${FMT[w.fmt].name} · ${w.dur} min · ${kcalShort(w)}${w.bw?' · No bell':''}</div>
       ${w.by||w.ownCloud?`<div class="small" style="margin-top:4px">${byLine(w)}</div>`:''}
       <div class="moves">${w.items.map(i=>esc(EXM[i.ex].name)).join(' · ')}</div>
@@ -2929,7 +2931,7 @@ function vToday(){
 function vWorkouts(){
   const F=UI.filters;
   const opt=(arr,cur)=>arr.map(([v,l])=>`<option value="${v}" ${cur===v?'selected':''}>${l}</option>`).join('');
-  const seg=`<div class="seg" role="group" aria-label="Browse"><button data-act="fview" data-m="mine" aria-pressed="${F.view==='mine'}">Community</button><button data-act="fview" data-m="cols" aria-pressed="${F.view==='cols'}">Collections</button><button data-act="fview" data-m="classic" aria-pressed="${F.view==='classic'}">Classics</button><button data-act="fview" data-m="mob" aria-pressed="${F.view==='mob'}">Stretch</button><button data-act="fview" data-m="all" aria-pressed="${F.view==='all'}">All</button></div>`;
+  const seg=`<div class="seg" role="group" aria-label="Browse"><button data-act="fview" data-m="all" aria-pressed="${F.view==='all'}">All</button><button data-act="fview" data-m="mine" aria-pressed="${F.view==='mine'}">Community</button><button data-act="fview" data-m="cols" aria-pressed="${F.view==='cols'}">Collections</button><button data-act="fview" data-m="classic" aria-pressed="${F.view==='classic'}">Classics</button><button data-act="fview" data-m="mob" aria-pressed="${F.view==='mob'}">Stretch</button></div>`;
   if(F.view==='mine') return `<div class="head"><div><h1>Community</h1><p class="sub">Build your own workouts, share them with friends or everyone, and try what other people made.</p></div>${seg}</div>${vMine()}`;
   if(F.view==='cols' && !F.col){
     const cards=[...COLS.map(c=>c.k),...XCOLS,'orig'].map(k=>{ const c=COLM[k], n=WORKOUTS.filter(w=>w.col===k).length;
@@ -2978,8 +2980,8 @@ function card(w){
   const sv=S.saved.includes(w.id);
   const tags=[needsPremW(w)?'🔒 Premium':'',w.original?'BellForge original':'', w.equip==='Double bells'?'2 bells':w.bw&&!w.mob?'No bell':'', w.space==='crawl'?'Floor space':''].filter(Boolean);
   return `<article class="wcard ${LV[w.lv].cls}">
-    <div class="thumb">${pic(w.items[0].ex)}</div>
-    <div><div class="code">${w.code}</div><h3>${esc(w.name)}</h3>
+    <div class="thumb tapopen" data-act="open" data-id="${w.id}">${pic(w.items[0].ex)}</div>
+    <div><div class="code">${w.code}</div><h3 class="tapopen" data-act="open" data-id="${w.id}">${esc(w.name)}</h3>
       <div class="meta">${w.classic?esc(w.credit)+' · ':''}${w.mob?'All levels · ':LV[w.lv].name+' · '}${w.col&&UI.filters.view!=='cols'?esc(COLM[w.col].name)+' · ':''}${w.classic||w.mob?'':FMT[w.fmt].name+' · '}${w.dur} min · ${kcalShort(w)}${w.mob?' · '+esc(w.focus):''}</div>
       ${tags.length||(w.items.some(i=>EXM[i.ex].needsBuy)&&!S.prefs.bar)?`<div class="row" style="gap:6px;margin-top:6px">${tags.map(t=>`<span class="chip">${t}</span>`).join('')}${w.items.some(i=>EXM[i.ex].needsBuy)&&!S.prefs.bar?'<span class="chip pill-warn">No bar: pull-ups swapped for table rows</span>':''}</div>`:''}
       <div class="moves">${w.items.map(i=>esc(EXM[i.ex].name)).join(' · ')}</div></div>
@@ -3733,7 +3735,7 @@ const PROGRAMS=[
  {id:'p11',track:true,name:'Primal Foundations',lv:[1,2],weeks:4,per:3,hero:'bear',cols:['primal'],desc:'Bear crawls, gorilla walks, crab reaches and more for strength, mobility and coordination.'},
  {id:'p7',bw:true,name:'No-Equipment Foundations',lv:[1],weeks:4,per:3,hero:'pu',cols:['bwstr','primal'],nobell:true,desc:'Squats, push-ups, crawls and planks with no gear at all.'},
  {id:'p8',bw:true,name:'Travel Training',lv:[1,2],weeks:3,per:4,hero:'bp',cols:['bwstr','primal'],nobell:true,nogear:true,desc:'Short, hard hotel-room sessions so travel never breaks your streak.'},
- {id:'p12',bw:true,name:'Calisthenics Path',lv:[1,2,3],weeks:6,per:3,hero:'chu',cols:['cali'],nobell:true,desc:'From incline push-ups and dead hangs to dips, chin-ups, toes-to-bar and handstands. A pull-up bar helps, but the app swaps in no-bar moves.'},
+ {id:'p12',bw:true,name:'Calisthenics Path',lv:[1,2,3],weeks:6,per:3,hero:'chu',cols:['cali'],nobell:true,desc:'From incline push-ups and scapular pull-ups to dips, chin-ups, toes-to-bar and handstands. A pull-up bar helps, but the app swaps in no-bar moves.'},
  {id:'p9',bw:true,name:'First Pull-Up',lv:[1,2,3],weeks:6,per:3,hero:'pup',cols:['bwstr'],moves:['ir','hh','pup'],desc:'Inverted rows, hollow holds and pull-ups to earn your first strict rep.'}
 ];
 PROGRAMS.forEach(p=>{
