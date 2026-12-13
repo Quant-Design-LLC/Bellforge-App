@@ -137,6 +137,14 @@ a.btn{text-decoration:none;color:var(--ink)}
 .bigv[data-ph="work"] .bv-phase{color:#ffb03a}.bigv[data-ph="rest"] .bv-phase{color:#8fbaff}.bigv[data-ph="done"] .bv-phase{color:#7de3a3}
 .bigv[data-ph="work"] .bv-bar i{background:linear-gradient(90deg,#ffb03a,#ff6a1a)}
 body.tvmode .bigv{display:flex}
+.rothint{display:none;align-items:center;gap:14px;margin:4px 0 14px;padding:12px 14px;border-radius:var(--r);background:var(--accent-soft);border:1px solid var(--line);animation:rothin .4s ease-out}
+.rothint .rot-tx{flex:1;font-size:14px;line-height:1.35;color:var(--muted)} .rothint .rot-tx b{display:block;color:var(--ink);font-size:15px}
+.rot-ph{flex:none;position:relative;width:20px;height:34px;margin:0 7px;border:3px solid var(--accent);border-radius:6px;animation:rotph 2.6s ease-in-out infinite}
+.rot-ph::after{content:'';position:absolute;left:50%;bottom:2px;width:6px;height:2px;margin-left:-3px;border-radius:2px;background:var(--accent)}
+@keyframes rotph{0%,20%{transform:rotate(0)}40%,75%{transform:rotate(-90deg)}95%,100%{transform:rotate(0)}}
+@keyframes rothin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (orientation:portrait) and (max-width:760px){ .rothint{display:flex} }
+@media (prefers-reduced-motion:reduce){ .rot-ph,.rothint{animation:none} }
 body.tvmode #main,body.tvmode nav,body.tvmode .side{display:none}
 @media (orientation:landscape) and (max-height:540px){ body:not(.tvoff) .bigv{display:flex} body:not(.tvoff):has(> .bigv) #main,body:not(.tvoff):has(> .bigv) nav,body:not(.tvoff):has(> .bigv) .side{display:none} .bv-top .bv-btn,.bv-ctl .bv-btn{padding:6px 14px;font-size:14px} .bigv{gap:1.5vh} }
 .bv-top{display:flex;align-items:center;gap:10px;min-width:0}
@@ -3140,6 +3148,12 @@ function finish(){
     newBadges.forEach(b=>postActivity(`Earned the ${b.name} badge`,null,'challenge')); }
   if(askReview) setTimeout(()=>{ try{ const P=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.InAppReview; if(P&&P.requestReview) P.requestReview().catch(()=>{}); }catch(e){} },1800);
 }
+/* First few times the timer opens on a phone held upright, show a small animated tip that
+   turning the phone sideways gives the big-screen timer. Turning it once, or tapping Got it, ends the tip. */
+function rotHint(){ let n=0; try{ n=+localStorage.getItem('bf_rothint')||0; }catch(e){}
+  if(n>=3) return ''; if(!rotHint.counted){ rotHint.counted=1; try{ localStorage.setItem('bf_rothint',n+1); }catch(e){}
+    try{ const mq=matchMedia('(orientation:landscape)'); const done=()=>{ if(mq.matches){ try{ localStorage.setItem('bf_rothint',9); }catch(e){} } }; mq.addEventListener?mq.addEventListener('change',done):mq.addListener(done); }catch(e){} }
+  return `<div class="rothint" id="rothint" role="note"><span class="rot-ph" aria-hidden="true"></span><div class="rot-tx"><b>Turn your phone sideways</b>for the big-screen timer. It looks great on a TV, too.</div><button class="btn sm" data-act="rothide">Got it</button></div>`; }
 function vTimer(){
   if(!T.steps.length){
     const pick=todaysPick(); const saved=S.saved.slice(0,6).map(W).filter(Boolean);
@@ -3164,6 +3178,7 @@ function vTimer(){
   const hasRest=T.steps.some(x=>x.k==='rest'), canSet=T.wobj&&!T.wobj.mob&&T.wobj.fmt!=='classic'&&T.wobj.fmt!=='tabata'&&hasRest;
   return `<div class="head thead"><div><h1>${esc(T.title)}</h1><p class="sub">${T.wid&&W(T.wid)?esc(W(T.wid).code)+' · ':''}about ${Math.round((T.steps.reduce((a,s)=>a+s.secs,0))/60)} min${canSet?` · rest ${restMoveSecs(T.wobj)}s between moves <button class="backlink" data-act="nav" data-v="settings" style="text-decoration:underline">change</button>`:''}</p></div>
     <div class="row" style="gap:6px"><button class="btn sm" data-act="ttv">TV mode</button><button class="btn sm" data-act="tclear">Close</button></div></div>
+  ${rotHint()}
   <div class="bigv" id="bigv" data-ph="ready">
     <div class="bv-top"><span class="bv-phase" id="bvphase">Get ready</span><span class="bv-round num" id="bvround"></span><span style="flex:1"></span><button class="bv-btn" data-act="tvhelp">Show on a TV</button><button class="bv-btn" data-act="ttv">Exit</button></div>
     <div class="bv-main"><div class="bv-pic" id="bvpic"></div><div class="bv-info"><div class="bv-dig num" id="bvdig">0:00</div><div class="bv-name" id="bvname"></div><div class="bv-sub" id="bvsub"></div><div class="bv-next" id="bvnext"></div></div></div>
@@ -4173,6 +4188,7 @@ const ACT={
   tback:()=>{ if(T.done) return; goStep(Math.max(0,T.i-1)); updateTimerUI(); },
   treset:()=>{ const pg=T.prog, wo=T.wobj; loadTimer(T.steps,T.wid,T.title); T.prog=pg; T.wobj=wo; route(); },
   tfinish:()=>{ if(!T.done && T.elapsed>5) finish(); else toast('Start the session first.'); },
+  rothide:()=>{ try{ localStorage.setItem('bf_rothint',9); }catch(e){} const h=document.getElementById('rothint'); if(h) h.remove(); },
   tclear:()=>{ stopTimer(); keepAwake(false); T.steps=[]; document.body.classList.remove('tvmode','tvoff'); document.querySelectorAll('.celeb').forEach(x=>x.remove()); route(); },
   ttv:()=>{ const land=matchMedia('(orientation:landscape) and (max-height:540px)').matches, B=document.body.classList, showing=B.contains('tvmode')||(land&&!B.contains('tvoff'));
     if(showing){ B.remove('tvmode'); if(land) B.add('tvoff'); } else { B.remove('tvoff'); B.add('tvmode'); } updateTimerUI(); },
