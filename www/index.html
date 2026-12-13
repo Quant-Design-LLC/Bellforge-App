@@ -2055,7 +2055,7 @@ function cmCard(w){ return `<article class="wcard ${LV[w.lv].cls}">
       ${w.by||w.ownCloud?`<div class="small" style="margin-top:4px">${byLine(w)}</div>`:''}
       <div class="moves">${w.items.map(i=>esc(EXM[i.ex].name)).join(' · ')}</div>
       ${w.cid?`<div class="small muted num" style="margin-top:4px">${w.done} done it · ${w.saves} saved</div>`:''}</div>
-    <div class="acts"><button class="btn sm" data-act="open" data-id="${w.id}">Details</button><button class="btn sm pri" data-act="start" data-id="${w.id}">Start</button></div>
+    <div class="acts"><button class="btn sm" data-act="open" data-id="${w.id}">Form guide</button><button class="btn sm pri" data-act="start" data-id="${w.id}">Start</button></div>
   </article>`; }
 function vMine(){ UI.cm=UI.cm||{tab:'pop',q:''}; const L=mywList().map(d=>myW(d.id)).filter(Boolean); const mine=L.filter(w=>w.mine), saved=L.filter(w=>!w.mine);
   const tabs=[['pop','Popular'],['new','New'],['follow','Following'],['friends','Friends']];
@@ -2067,10 +2067,10 @@ function vMine(){ UI.cm=UI.cm||{tab:'pop',q:''}; const L=mywList().map(d=>myW(d.
     <input type="search" class="search" id="cq" enterkeyhint="search" placeholder="Search community workouts" value="${esc(UI.cm.q)}" style="width:100%;margin-bottom:10px" aria-label="Search community workouts">
     <div id="clist" class="cards"></div>`; }
 function cmCardMine(w){ const vis=w.vis==='public'?'Public':w.vis==='friends'?'Friends':'Only you'; return `<article class="wcard ${LV[w.lv].cls}">
-    <div class="thumb">${pic(w.items[0].ex)}</div>
-    <div><div class="code">${esc(w.code)} · ${vis}</div><h3>${esc(w.name)}</h3><div class="meta">${LV[w.lv].name} · ${FMT[w.fmt].name} · ${w.dur} min · ${kcalShort(w)}</div>
+    <div class="thumb tapopen" data-act="open" data-id="${w.id}">${pic(w.items[0].ex)}</div>
+    <div><div class="code">${esc(w.code)} · ${vis}</div><h3 class="tapopen" data-act="open" data-id="${w.id}">${esc(w.name)}</h3><div class="meta">${LV[w.lv].name} · ${FMT[w.fmt].name} · ${w.dur} min · ${kcalShort(w)}</div>
       <div class="moves">${w.items.map(i=>esc(EXM[i.ex].name)).join(' · ')}</div>${w.cid?`<div class="small muted num" style="margin-top:4px">${w.done} done it · ${w.saves} saved</div>`:''}</div>
-    <div class="acts"><button class="btn sm" data-act="bdedit" data-id="${w.id}">Edit</button><button class="btn sm" data-act="wshare" data-id="${w.id}">Share</button><button class="btn sm pri" data-act="start" data-id="${w.id}">Start</button></div></article>`; }
+    <div class="acts"><button class="btn sm" data-act="open" data-id="${w.id}">Form guide</button><button class="btn sm" data-act="bdedit" data-id="${w.id}">Edit</button><button class="btn sm" data-act="wshare" data-id="${w.id}">Share</button><button class="btn sm pri" data-act="start" data-id="${w.id}">Start</button></div></article>`; }
 
 /* Workout detail additions for custom workouts */
 function customInfo(w){ return `${w.by||w.ownCloud?`<p class="small" style="margin-top:6px">${byLine(w)}${w.by&&signedIn()&&w.by.id!==uid()?` · ${followBtn(w.by.id,true)}`:''}</p>`:''}
