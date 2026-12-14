@@ -37,8 +37,12 @@ android {
             if (System.getenv("BF_KEYSTORE_PATH")) {
                 signingConfig signingConfigs.release
             }
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // R8 shrinks and obfuscates the Java/Kotlin code (Google Play's "DEX code optimization" check).
+            // Plugins stay safe: Capacitor, RevenueCat and Firebase ship their own keep rules.
+            // Resource shrinking stays off: notification icons are looked up by name at run time.
+            minifyEnabled true
+            shrinkResources false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }
